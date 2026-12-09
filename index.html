@@ -1,1 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pulse — Deterministic Rhythm Platformer</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0e14;overflow:hidden;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8eefc;user-select:none}
+  #c{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;top:0;left:0;padding:10px 14px;pointer-events:none;font-size:12px;
+    line-height:1.6;text-shadow:0 1px 4px #000}
+  #hud b{color:#7fe3ff}
+  #hud .k{background:#1b2230;border:1px solid #2c3648;border-radius:4px;padding:0 5px;color:#9fb4d8}
+  #palette{position:fixed;top:8px;right:8px;width:210px;max-height:calc(100vh - 80px);
+    overflow-y:auto;background:#12161fdd;border:1px solid #263041;border-radius:10px;
+    padding:8px;font-size:12px;display:none;backdrop-filter:blur(8px)}
+  #palette h3{margin:8px 0 4px;font-size:10px;text-transform:uppercase;
+    letter-spacing:.1em;color:#7c8aa5}
+  .btn{display:block;width:100%;text-align:left;background:#1b2230;border:1px solid #2c3648;
+    color:#cfe0ff;border-radius:6px;padding:5px 8px;margin:2px 0;cursor:pointer;font-size:12px;
+    font-family:inherit}
+  .btn:hover{background:#232c3d}
+  .btn.sel{background:#1f6feb;border-color:#4c9bff;color:#fff}
+  #toolbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;
+    background:#12161fcc;border:1px solid #263041;border-radius:10px;padding:6px;
+    backdrop-filter:blur(8px)}
+  #toolbar button{background:#1b2230;border:1px solid #2c3648;color:#cfe0ff;border-radius:6px;
+    padding:6px 12px;cursor:pointer;font-size:12px;font-family:inherit}
+  #toolbar button:hover{background:#232c3d}
+  #toolbar button.on{background:#1f6feb;border-color:#4c9bff;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<div id="palette"></div>
+<div id="toolbar">
+  <button id="btnPlay">▶ Play</button>
+  <button id="btnEdit">✎ Edit</button>
+  <button id="btnRestart">⟲ Restart</button>
+  <button id="btnExport">⭳ Export</button>
+  <button id="btnImport">⭱ Import</button>
+</div>
+<script>
+"use strict";
+/* ==========================================================================
+   0. UTILITIES
+   ========================================================================== */
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const Ease={
+  linear:t=>t,
+  easeInOut:t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2,
+  easeIn:t=>t*t,
+  easeOut:t=>1-(1-t)*(1-t),
+  elastic:t=>t===0?0:t===1?1:Math.pow(2,-10*t)*Math.sin((t*10-0.75)*(2*Math.PI/3))+1,
+  bounce:t=>{const n=7.5625,d=2.75;
+    if(t<1/d)return n*t*t; if(t<2/d)return n*(t-=1.5/d)*t+.75;
+    if(t<2.5/d)return n*(t-=2.25/d)*t+.9375; return n*(t-=2.625/d)*t+.984375;}
+};
 
+/* ==========================================================================
+   1. PHYSICS CONSTANTS  (world units = blocks, y is UP)
+   ========================================================================== */
+const TICK      = 1/240;      // fixed physics timestep (240 Hz)
+const PX        = 48;         // pixels per block at zoom 1
+const GRAV      = 60;         // blocks / s^2
+const JUMP      = 15.5;       // cube jump impulse  (apex ≈ 2 blocks)
+const MAXFALL   = 26;         // terminal velocity
+const SHIP_G    = 0.45;
+const SHIP_THRUST = 55;
+const SHIP_MAX  = 17;
+const UFO_JUMP  = 13.5;
+const ROBOT_BASE = 11, ROBOT_BOOST = 40, ROBOT_MAXHOLD = 0.22;
+const SPEEDS    = [8.4, 10.4, 12.9, 15.6, 19.2];   // 0.5x .. 4x
+const CELL      = 4;          // spatial hash cell size
+
+/* ==========================================================================
+   2. LEVEL DATA MODEL
+   ========================================================================== */
+let idCounter = 1;
+function mk(type,x,y,extra){
+  return Object.assign({
+    id:idCounter++, type, x, y,
+    rotation:0, scaleX:1, scaleY:1, zLayer:1,
+    groupIds:[], specialFlags:[],
+    sub:null, param:null,
+    // runtime-mutated by triggers:
+    ox:0, oy:0, opacity:1, extraRot:0,
+    _act:false
+  }, extra||{});
+}
+function aabb(o){
+  return { x:o.x+o.ox, y:o.y+o.oy, w:o.scaleX, h:o.scaleY };
+}
+const hasFlag=(o,f)=>o.specialFlags && o.specialFlags.indexOf(f)>=0;
+
+/* --------------------------- spatial hash grid --------------------------- */
+let grid = new Map();
+function rebuildGrid(){
+  grid.clear();
+  for(const o of level.objects){
+    const b=aabb(o);
+    const x0=Math.floor(b.x/CELL), x1=Math.floor((b.x+b.w)/CELL);
+    const y0=Math.floor(b.y/CELL), y1=Math.floor((b.y+b.h)/CELL);
+    for(let cx=x0;cx<=x1;cx++) for(let cy=y0;cy<=y1;cy++){
+      const k=cx+','+cy;
+      let a=grid.get(k); if(!a){a=[];grid.set(k,a);} a.push(o);
+    }
+  }
+}
+let gridDirty=true;
+function queryGrid(x0,y0,x1,y1){
+  const out=new Set();
+  const cx0=Math.floor(x0/CELL), cx1=Math.floor(x1/CELL);
+  const cy0=Math.floor(y0/CELL), cy1=Math.floor(y1/CELL);
+  for(let cx=cx0;cx<=cx1;cx++) for(let cy=cy0;cy<=cy1;cy++){
+    const a=grid.get(cx+','+cy); if(a) for(const o of a) out.add(o);
+  }
+  return out;
+}
+
+/* ==========================================================================
+   3. LEVEL DEFINITION
+   ========================================================================== */
+let level = { objects:[], meta:{name:"Untitled"} };
+
+function makeDefaultLevel(){
+  idCounter = 1;
+  const objs=[];
+  const add=(t,x,y,e)=>{const o=mk(t,x,y,e); objs.push(o); return o;};
+  const ground=(x0,x1,y=-1)=>{for(let i=x0;i<=x1;i++) add('block',i,y);};
+
+  ground(-16, 420);
+
+  /* ---- Section 1: cube basics ---- */
+  add('spike', 10, 0);
+  add('spike', 18, 0); add('spike', 19, 0);
+  add('spike', 27, 0);
+  add('block', 33, 0); add('block', 34, 0);
+  add('spike', 42, 0); add('spike', 43, 0); add('spike', 44, 0);
+
+  /* ---- Section 2: pads & orbs ---- */
+  add('pad', 52, 0, {sub:'yellow'});
+  add('spike', 58, 0); add('spike', 59, 0); add('spike', 60, 0);
+  add('orb', 66, 3.2, {sub:'yellow'});
+  add('spike', 70, 0); add('spike', 71, 0);
+  add('orb', 76, 3.6, {sub:'pink'});
+  add('spike', 80, 0); add('spike', 81, 0); add('spike', 82, 0);
+
+  /* ---- Section 3: ship corridor ---- */
+  add('portal', 90, 0, {sub:'gamemode', param:'ship'});
+  for(let i=92;i<=168;i++) add('block', i, 7);
+  for(let i=96;i<=164;i+=8) add('spike', i, 6, {rotation:180});
+  add('block',104,2.5); add('block',105,2.5); add('block',106,2.5);
+  add('block',124,4);   add('block',125,4);   add('block',126,4);
+  add('saw',140,3);
+  add('portal', 174, 0, {sub:'gamemode', param:'cube'});
+
+  /* ---- Section 4: speed + wave ---- */
+  add('portal', 182, 0, {sub:'speed', param:2});      // 2x
+  add('portal', 196, 0, {sub:'gamemode', param:'wave'});
+  for(let i=200;i<=252;i+=1){
+    if(i%10<4) add('block', i, 5);
+    if(i%10>=5) add('block', i, -1);
+  }
+  add('portal', 258, 0, {sub:'gamemode', param:'cube'});
+  add('portal', 262, 0, {sub:'speed', param:1});
+
+  /* ---- Section 5: ball + spider ---- */
+  add('portal', 274, 0, {sub:'gamemode', param:'ball'});
+  add('spike', 282, 0); add('spike', 283, 0);
+  add('block', 292, 4); add('block', 293, 4); add('block', 294, 4);
+  add('spike', 300, 0); add('spike', 301, 0);
+  add('portal', 310, 0, {sub:'gamemode', param:'spider'});
+  add('block', 318, 5); add('block', 319, 5); add('block', 320, 5);
+  add('spike', 326, 0);
+  add('portal', 332, 0, {sub:'gamemode', param:'cube'});
+
+  /* ---- Section 6: trigger showcase ---- */
+  const moving = add('block', 352, 2);   moving.groupIds=[7];
+  const moving2 = add('block', 353, 2);  moving2.groupIds=[7];
+  add('trigger', 344, 0, {sub:'move', groupIds:[7],
+      params:{dx:0, dy:-3, dur:1.2, ease:'easeInOut'}});
+  add('spike', 360, 0); add('spike', 361, 0);
+
+  /* finish */
+  for(let i=366;i<=380;i++) add('block', i, -1);
+  add('trigger', 378, 0, {sub:'alpha', groupIds:[7], params:{to:0.3,dur:0.5}});
+
+  return { objects:objs, meta:{name:"Default"} };
+}
+
+/* ==========================================================================
+   4. PLAYER ENTITY
+   ========================================================================== */
+class Player {
+  constructor(x,y){
+    this.reset(x,y);
+    this.orbsUsed = new Set();
+  }
+  reset(x,y){
+    this.x=x; this.y=y; this.vy=0; this.vx=SPEEDS[1];
+    this.mode='cube'; this.gravSign=1; this.scale=1;
+    this.grounded=false; this.alive=true; this.speedIdx=1;
+    this.rot=0; this.touching=new Set();
+    this.orbsUsed=new Set();
+    this.robotBoost=false; this.robotHold=0;
+    this.dashActive=false; this.dashDir=0;
+    this.prevBottom=this.bottom; this.prevTop=this.top;
+    this.since=0;
+  }
+  get half(){ return 0.5*this.scale; }
+  get left(){ return this.x-this.half; }
+  get right(){ return this.x+this.half; }
+  get bottom(){ return this.y-this.half; }
+  get top(){ return this.y+this.half; }
+}
+
+/* ==========================================================================
+   5. GAME STATE
+   ========================================================================== */
+let player = new Player(0,0.5);
+let player2 = null;
+let state='play';           // 'play' | 'edit'
+let attempts=0;
+let deathTimer=0;
+let mirror=1;
+let effects=[];
+let camX=0, camY=0;
+
+/* ==========================================================================
+   6. INPUT STATE MACHINE
+   ========================================================================== */
+const Input = {
+  held:false, pressed:false, released:false,
+  _pBuf:false, _rBuf:false,
+  down(){ if(!this.held){ this._pBuf=true; } this.held=true; },
+  up(){ if(this.held){ this._rBuf=true; } this.held=false; },
+  beginTick(){ this.pressed=this._pBuf; this.released=this._rBuf;
+               this._pBuf=false; this._rBuf=false; },
+  snapshot(){ return {held:this.held, pressed:this.pressed, released:this.released}; }
+};
+
+/* ==========================================================================
+   7. PLAYER STEP  (one fixed tick)
+   ========================================================================== */
+function stepPlayer(p, dt, inp){
+  if(!p.alive) return;
+  const held=inp.held, pressed=inp.pressed, released=inp.released;
+  const gs=p.gravSign;
+
+  p.prevBottom=p.bottom; p.prevTop=p.top;
+
+  /* ---------- 7a. mode-specific input handling ---------- */
+  switch(p.mode){
+    case 'cube':
+      if(p.grounded && (pressed||held)){ p.vy=JUMP*gs; p.grounded=false; }
+      break;
+
+    case 'ship':
+      if(held) p.vy += SHIP_THRUST*dt;
+      break;
+
+    case 'ball':
+      if(p.grounded && pressed){ p.gravSign*=-1; p.vy=0; p.grounded=false; }
+      break;
+
+    case 'ufo':
+      if(pressed){ p.vy=UFO_JUMP*gs; }
+      break;
+
+    case 'wave':
+      p.vy = (held?1:-1) * Math.abs(p.vx);   // exact 45°
+      break;
+
+    case 'robot':
+      if(p.grounded && pressed){
+        p.vy=ROBOT_BASE*gs; p.robotBoost=true; p.robotHold=0; p.grounded=false;
+      }
+      if(p.robotBoost){
+        if(held && p.robotHold<ROBOT_MAXHOLD && p.vy*gs>0){
+          p.vy += ROBOT_BOOST*gs*dt; p.robotHold+=dt;
+        } else p.robotBoost=false;
+      }
+      break;
+
+    case 'spider':
+      if(p.grounded && pressed) spiderTeleport(p);
+      break;
+
+    case 'swing':
+      if(pressed) p.gravSign*=-1;
+      break;
+  }
+
+  /* ---------- 7b. gravity ---------- */
+  let g = GRAV;
+  if(p.mode==='ship')       g = GRAV*SHIP_G;
+  else if(p.mode==='swing') g = GRAV*0.5;
+  else if(p.mode==='wave')  g = 0;
+
+  if(!(p.dashActive && held)){
+    p.vy -= g * p.gravSign * dt;
+  } else {
+    p.vy = 0;
+  }
+
+  const maxV = (p.mode==='ship') ? SHIP_MAX : MAXFALL;
+  p.vy = clamp(p.vy, -maxV, maxV);
+
+  /* ---------- 7c. integrate ---------- */
+  p.vx = SPEEDS[p.speedIdx];
+  p.x += p.vx*dt;
+  p.y += p.vy*dt;
+
+  /* ---------- 7d. collisions ---------- */
+  p.grounded = false;
+  collideSlopes(p);
+  collideSolids(p);
+
+  /* ---------- 7e. hazards ---------- */
+  collideHazards(p);
+
+  /* ---------- 7f. interactables ---------- */
+  collideInteractables(p, inp);
+
+  /* ---------- 7g. rotation visuals ---------- */
+  if(p.mode==='cube' || p.mode==='ball'){
+    if(!p.grounded) p.rot += 400*dt*p.gravSign;
+    else p.rot = Math.round(p.rot/90)*90;
+  } else if(p.mode==='wave'){
+    p.rot = held ? 45 : -45;
+  } else {
+    p.rot = lerp(p.rot, 0, 0.15);
+  }
+
+  if(gridDirty){ rebuildGrid(); gridDirty=false; }
+}
+
+/* ------------------------- death / reset ------------------------- */
+function die(p){
+  if(!p.alive) return;
+  p.alive=false;
+  deathTimer=0.42;
+}
+
+function resetRun(){
+  player = new Player(0,0.5);
+  player2 = null;
+  mirror = 1;
+  effects.length = 0;
+  for(const o of level.objects){
+    o.ox=0; o.oy=0; o.opacity=1; o.extraRot=0; o._act=false;
+  }
+  gridDirty=true; rebuildGrid();
+  deathTimer=0;
+}
+
+/* ==========================================================================
+   8. COLLISION RESOLUTION
+   ========================================================================== */
+function overlapBox(p,b){
+  return p.right>b.x && p.left<b.x+b.w && p.top>b.y && p.bottom<b.y+b.h;
+}
+
+/* ------------------------------ slopes ------------------------------ */
+function collideSlopes(p){
+  if(p.gravSign<0) return;                       // slopes only support normal gravity
+  const set = queryGrid(p.left-1,p.bottom-2,p.right+1,p.top+1);
+  for(const o of set){
+    if(o.type!=='slope') continue;
+    const b=aabb(o);
+    if(p.right<b.x||p.left>b.x+b.w) continue;
+    if(p.top<b.y||p.bottom>b.y+b.h+0.6) continue;
+    const px=clamp(p.x,b.x,b.x+b.w);
+    let surf;
+    const slope=b.h/b.w;
+    if(o.rotation===180||o.rotation===-180)
+      surf=b.y+b.h-(px-b.x)*slope;
+    else
+      surf=b.y+(px-b.x)*slope;
+    if(p.bottom<surf && p.bottom>surf-1.4){
+      p.y=surf+p.half;
+      if(p.vy<0) p.vy=0;
+      p.grounded=true;
+    }
+  }
+}
+
+/* ------------------------------ solids ------------------------------ */
+function collideSolids(p){
+  const set=queryGrid(p.left-0.6,p.bottom-0.6,p.right+0.6,p.top+0.6);
+  const eps=0.05;
+  for(const o of set){
+    if(o.type!=='block') continue;
+    const b=aabb(o);
+    if(!overlapBox(p,b)) continue;
+
+    /* --- Wave: slide along D_BLOCK, otherwise instant death --- */
+    if(p.mode==='wave'){
+      if(hasFlag(o,'D_BLOCK')){
+        const bt=b.y+b.h, bb=b.y;
+        if(p.y>(bb+bt)/2) p.y=bt+p.half; else p.y=bb-p.half;
+        p.vy=0;
+        continue;
+      }
+      if(hasFlag(o,'S_BLOCK')) p.dashActive=false;
+      die(p); return;
+    }
+
+    if(hasFlag(o,'S_BLOCK')) p.dashActive=false;
+
+    const bt=b.y+b.h, bb=b.y;
+    const topContact = p.prevBottom >= bt-eps;
+    const botContact = p.prevTop    <= bb+eps;
+
+    if(topContact && p.vy<=0.001){
+      /* landing on the top face */
+      if(p.gravSign>0){
+        p.y=bt+p.half; p.vy=0; p.grounded=true;
+      } else if(hasFlag(o,'H_BLOCK')){
+        p.y=bt+p.half; p.vy=0;
+      } else { die(p); return; }
+    }
+    else if(botContact && p.vy>=-0.001){
+      /* landing on the underside */
+      if(p.gravSign<0){
+        p.y=bb-p.half; p.vy=0; p.grounded=true;
+      } else if(hasFlag(o,'H_BLOCK')){
+        p.y=bb-p.half; p.vy=0;
+      } else { die(p); return; }
+    }
+    else {
+      /* side / front-wall impact */
+      if(hasFlag(o,'F_BLOCK')){ p.gravSign*=-1; p.vy=0; }
+      else { die(p); return; }
+    }
+  }
+}
+
+/* ------------------------------ hazards ------------------------------ */
+function spikeBox(o){
+  const b=aabb(o);
+  const w=0.30*Math.abs(o.scaleX), h=0.60*Math.abs(o.scaleY);
+  const cx=b.x+b.w/2;
+  if(o.rotation===180) return {x:cx-w/2, y:b.y+b.h-h, w, h};
+  return {x:cx-w/2, y:b.y, w, h};
+}
+function collideHazards(p){
+  const hb={x:p.x-0.2*p.scale, y:p.y-0.2*p.scale, w:0.4*p.scale, h:0.4*p.scale};
+  const set=queryGrid(hb.x,hb.y,hb.x+hb.w,hb.y+hb.h);
+  for(const o of set){
+    if(o.type==='spike'){
+      const s=spikeBox(o);
+      if(hb.x<s.x+s.w && hb.x+hb.w>s.x && hb.y<s.y+s.h && hb.y+hb.h>s.y){
+        die(p); return;
+      }
+    } else if(o.type==='saw'){
+      const b=aabb(o);
+      const cx=b.x+b.w/2, cy=b.y+b.h/2;
+      const r=0.5*Math.max(Math.abs(o.scaleX),Math.abs(o.scaleY));
+      const nx=clamp(cx,hb.x,hb.x+hb.w), ny=clamp(cy,hb.y,hb.y+hb.h);
+      if((nx-cx)*(nx-cx)+(ny-cy)*(ny-cy) < r*r){ die(p); return; }
+    }
+  }
+}
+
+/* --------------------------- interactables --------------------------- */
+function spiderTeleport(p){
+  const dir = -p.gravSign;                 // cast opposite to gravity
+  const set=queryGrid(p.x-1,Math.min(p.y,p.y+dir*30),p.x+1,Math.max(p.y,p.y+dir*30));
+  let best=null;
+  for(const o of set){
+    if(o.type!=='block') continue;
+    const b=aabb(o);
+    if(p.right<=b.x||p.left>=b.x+b.w) continue;
+    if(dir>0){ // searching upward
+      const face=b.y;
+      if(face>=p.top-0.02 && (best===null||face<best)) best=face;
+    } else {
+      const face=b.y+b.h;
+      if(face<=p.bottom+0.02 && (best===null||face>best)) best=face;
+    }
+  }
+  if(best===null) return;
+  if(dir>0) p.y = best - p.half;           // stand on ceiling
+  else      p.y = best + p.half;           // stand on floor
+  p.gravSign *= -1;
+  p.vy = 0;
+}
+
+function applyOrb(p,o){
+  p.orbsUsed.add(o.id);
+  switch(o.sub){
+    case 'yellow': p.vy = JUMP*p.gravSign; break;
+    case 'pink':   p.vy = 0.70*JUMP*p.gravSign; break;
+    case 'red':    p.vy = 1.40*JUMP*p.gravSign; break;
+    case 'blue':   p.gravSign*=-1; p.vy = -6*p.gravSign; break;
+    case 'green':  p.gravSign*=-1; p.vy = JUMP*p.gravSign; break;
+    case 'black':  p.vy = -MAXFALL*p.gravSign; break;
+    case 'spider': spiderTeleport(p); break;
+    case 'dash':   p.dashActive=true; p.dashDir=0; break;
+    case 'dashPink': p.dashActive=true; p.dashDir=0; p.gravSign*=-1; break;
+  }
+}
+function applyPad(p,o){
+  switch(o.sub){
+    case 'yellow': p.vy = 1.35*JUMP*p.gravSign; break;
+    case 'pink':   p.vy = 0.90*JUMP*p.gravSign; break;
+    case 'red':    p.vy = 1.70*JUMP*p.gravSign; break;
+    case 'blue':   p.gravSign*=-1; p.vy = -6*p.gravSign; break;
+    case 'spider': spiderTeleport(p); break;
+  }
+}
+function applyPortal(p,o){
+  switch(o.sub){
+    case 'gamemode':
+      p.mode = o.param;
+      p.robotBoost=false; p.dashActive=false;
+      if(p.mode==='wave') p.vy=0;
+      break;
+    case 'speed':  p.speedIdx = clamp(o.param|0,0,4); break;
+    case 'gravity':
+      if(o.param==='normal')        p.gravSign = 1;
+      else if(o.param==='inverted') p.gravSign = -1;
+      else                          p.gravSign *= -1;
+      break;
+    case 'size':   p.scale = (o.param==='mini')?0.6:1.0; break;
+    case 'mirror': mirror = (o.param==='reversed')?-1:1; break;
+    case 'dual':
+      if(o.param==='on' && !player2){
+        player2 = new Player(p.x, p.y);
+        player2.mode=p.mode; player2.speedIdx=p.speedIdx;
+        player2.gravSign=-p.gravSign; player2.scale=p.scale;
+      } else if(o.param==='off'){ player2=null; }
+      break;
+    case 'teleport':
+      if(o.params && o.params.exitX!==undefined){
+        p.x=o.params.exitX; p.y=o.params.exitY;
+      }
+      break;
+  }
+}
+
+function collideInteractables(p, inp){
+  const now=new Set();
+  const set=queryGrid(p.left-0.6,p.bottom-0.6,p.right+0.6,p.top+0.6);
+  for(const o of set){
+    if(o.type!=='orb'&&o.type!=='pad'&&o.type!=='portal') continue;
+    const b=aabb(o);
+    if(!overlapBox(p,b)) continue;
+    now.add(o.id);
+    const wasTouching = p.touching.has(o.id);
+
+    if(o.type==='orb'){
+      if((inp.pressed||inp.held) && !p.orbsUsed.has(o.id)) applyOrb(p,o);
+    } else if(o.type==='pad'){
+      if(!wasTouching) applyPad(p,o);
+    } else {
+      if(!wasTouching) applyPortal(p,o);
+    }
+  }
+  p.touching = now;
+}
+
+/* ==========================================================================
+   9. EVENT TRIGGER ENGINE
+   ========================================================================== */
+function groupObjects(gid){
+  return level.objects.filter(o=>o.groupIds && o.groupIds.indexOf(gid)>=0);
+}
+
+function fireTrigger(t){
+  const P=t.params||{};
+  const targets = (t.groupIds||[]).map(groupObjects);
+  const flat=[];
+  for(const g of targets) for(const o of g) flat.push(o);
+
+  switch(t.sub){
+    case 'move': {
+      effects.push({
+        kind:'move', targets:flat, t:0, dur:P.dur||1,
+        ease:Ease[P.ease]||Ease.linear,
+        fx:flat.map(o=>o.ox), fy:flat.map(o=>o.oy),
+        dx:P.dx||0, dy:P.dy||0,
+        lockX:!!P.lockToPlayerX, lockY:!!P.lockToPlayerY,
+        baseX:player.x, baseY:player.y
+      });
+      break;
+    }
+    case 'rotate': {
+      const pivot = P.centerGroup!==undefined ? groupObjects(P.centerGroup)[0] : null;
+      const px = pivot?pivot.x:player.x, py = pivot?pivot.y:player.y;
+      effects.push({
+        kind:'rotate', targets:flat, t:0, dur:P.dur||1,
+        ease:Ease[P.ease]||Ease.linear, deg:P.deg||90,
+        px, py,
+        bx:flat.map(o=>o.x), by:flat.map(o=>o.y),
+        ba:flat.map(o=>o.extraRot)
+      });
+      break;
+    }
+    case 'alpha': {
+      effects.push({
+        kind:'alpha', targets:flat, t:0, dur:P.dur||0.5,
+        ease:Ease[P.ease]||Ease.linear,
+        from:flat.map(o=>o.opacity), to:(P.to!==undefined?P.to:1)
+      });
+      break;
+    }
+    case 'color': {
+      effects.push({
+        kind:'color', channel:P.channel||0, t:0, dur:P.dur||0.5,
+        ease:Ease[P.ease]||Ease.linear,
+        from:[1,1,1], to:[P.r||1,P.g||1,P.b||1]
+      });
+      break;
+    }
+    case 'spawn': {
+      effects.push({
+        kind:'spawn', t:0, dur:P.delay||0,
+        gid:P.targetGroup, done:false
+      });
+      break;
+    }
+    case 'random': {
+      const list = P.groups||[];
+      if(list.length){
+        const pick = list[Math.floor(Math.random()*list.length)];
+        effects.push({kind:'spawn', t:0, dur:0, gid:pick, done:false});
+      }
+      break;
+    }
+    case 'camera': {
+      effects.push({
+        kind:'camera', t:0, dur:P.dur||1,
+        ease:Ease[P.ease]||Ease.linear,
+        zoomTo:P.zoom, offX:P.offX, offY:P.offY
+      });
+      break;
+    }
+  }
+}
+
+function updateEffects(dt){
+  for(let i=effects.length-1;i>=0;i--){
+    const e=effects[i];
+    e.t+=dt;
+    const k = e.dur>0 ? clamp(e.t/e.dur,0,1) : 1;
+    const ek = e.ease?e.ease(k):k;
+
+    switch(e.kind){
+      case 'move':
+        for(let j=0;j<e.targets.length;j++){
+          const o=e.targets[j];
+          o.ox = e.fx[j] + e.dx*ek;
+          o.oy = e.fy[j] + e.dy*ek;
+        }
+        gridDirty=true;
+        break;
+      case 'rotate':
+        for(let j=0;j<e.targets.length;j++){
+          const o=e.targets[j];
+          const a=ek*(e.deg*Math.PI/180);
+          const rx=e.bx[j]-e.px, ry=e.by[j]-e.py;
+          o.x = e.px + rx*Math.cos(a)-ry*Math.sin(a);
+          o.y = e.py + rx*Math.sin(a)+ry*Math.cos(a);
+          o.extraRot = e.ba[j] + e.deg*ek;
+        }
+        gridDirty=true;
+        break;
+      case 'alpha':
+        for(let j=0;j<e.targets.length;j++)
+          e.targets[j].opacity = lerp(e.from[j], e.to, ek);
+        break;
+      case 'color':
+        break;
+      case 'spawn':
+        if(!e.done && e.t>=e.dur){
+          e.done=true;
+          for(const t of groupObjects(e.gid)) fireTrigger(t);
+        }
+        break;
+      case 'camera':
+        break;
+    }
+    if(e.dur<=0 || e.t>=e.dur) effects.splice(i,1);
+  }
+}
+
+function checkTriggers(p){
+  for(const o of level.objects){
+    if(o.type!=='trigger') continue;
+    if(o._act) continue;
+    if(p.x >= o.x + o.ox){
+      o._act=true;
+      fireTrigger(o);
+    }
+  }
+}
+
+/* ==========================================================================
+   10. FIXED-TIMESTEP TICK
+   ========================================================================== */
+function tick(dt){
+  const inp=Input.snapshot();
+
+  if(state==='play'){
+    if(player.alive){
+      stepPlayer(player,dt,inp);
+      if(player2) stepPlayer(player2,dt,inp);
+      checkTriggers(player);
+    } else {
+      deathTimer-=dt;
+      if(deathTimer<=0){ attempts++; resetRun(); }
+    }
+  }
+  updateEffects(dt);
+}
+
+/* ==========================================================================
+   11. RENDERING
+   ========================================================================== */
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W=0,H=0;
+function resize(){
+  W=canvas.width=Math.floor(window.innerWidth*devicePixelRatio);
+  H=canvas.height=Math.floor(window.innerHeight*devicePixelRatio);
+  canvas.style.width=window.innerWidth+'px';
+  canvas.style.height=window.innerHeight+'px';
+}
+window.addEventListener('resize',resize); resize();
+
+let view={x:0,y:0,s:PX};
+function tx(wx){ return (wx-view.x)*view.s; }
+function ty(wy){ return H-(wy-view.y)*view.s; }
+
+const THEME={
+  bg:'#0b0e14', ground:'#141a26', grid:'#1a2233',
+  block:'#243149', blockEdge:'#3d5480',
+  spike:'#d94a5a', spikeEdge:'#ff8a97',
+  saw:'#8a93b8',
+  orb:'#ffd257', pad:'#5ce07a', portal:'#4c9bff'
+};
+
+function render(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle=THEME.bg; ctx.fillRect(0,0,W,H);
+
+  const editing = (state==='edit');
+  if(editing){
+    view.x = editCam.x; view.y = editCam.y; view.s = PX*editCam.zoom;
+  } else {
+    const targetX = player.x-5, targetY = player.y-4.5;
+    camX = camX===0?targetX:lerp(camX,targetX,0.6);
+    camY = camY===0?targetY:lerp(camY,targetY,0.35);
+    view.x=camX; view.y=camY; view.s=PX;
+  }
+
+  drawBackground(editing);
+
+  const left = view.x-1;
+  const right= view.x + W/view.s + 1;
+  const bot  = view.y-1;
+  const top  = view.y + H/view.s + 1;
+
+  /* ---- gather visible objects ---- */
+  const vis=[];
+  for(const o of level.objects){
+    const b=aabb(o);
+    if(b.x+b.w<left||b.x>right||b.y+b.h<bot||b.y>top) continue;
+    vis.push(o);
+  }
+  vis.sort((a,b)=>a.zLayer-b.zLayer);
+
+  for(const o of vis) drawObject(o, editing);
+
+  if(!editing && player.alive) drawPlayer(player, '#7fe3ff');
+  if(!editing && player2 && player2.alive) drawPlayer(player2, '#ff9ad5');
+
+  if(editing) drawEditorOverlay();
+}
+
+function drawBackground(editing){
+  const s=view.s;
+  if(!editing){
+    // parallax grid
+    ctx.strokeStyle=THEME.grid; ctx.lineWidth=1;
+    const off=(view.x*s)%s;
+    ctx.beginPath();
+    for(let x=-off;x<W;x+=s){ ctx.moveTo(x,0); ctx.lineTo(x,H); }
+    const offY=(view.y*s)%s;
+    for(let y=H+offY;y>0;y-=s){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
+    ctx.stroke();
+  }
+}
+
+function drawObject(o, editing){
+  const b=aabb(o);
+  const x=tx(b.x), y=ty(b.y+b.h), w=b.w*view.s, h=b.h*view.s;
+  ctx.globalAlpha = o.opacity;
+
+  switch(o.type){
+    case 'block': {
+      ctx.fillStyle=THEME.block;
+      ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle=THEME.blockEdge; ctx.lineWidth=Math.max(1,view.s*0.04);
+      ctx.strokeRect(x+1,y+1,w-2,h-2);
+      if(hasFlag(o,'D_BLOCK')){ ctx.fillStyle='#2a6b4a'; ctx.fillRect(x+2,y+2,w-4,h-4); }
+      if(hasFlag(o,'H_BLOCK')){ ctx.fillStyle='#6b5a2a'; ctx.fillRect(x+2,y+2,w-4,h-4); }
+      break;
+    }
+    case 'slope': {
+      ctx.beginPath();
+      if(o.rotation===180||o.rotation===-180){
+        ctx.moveTo(x,y); ctx.lineTo(x+w,y+h); ctx.lineTo(x+w,y);
+      } else {
+        ctx.moveTo(x,y); ctx.lineTo(x,y+h); ctx.lineTo(x+w,y);
+      }
+      ctx.closePath();
+      ctx.fillStyle=THEME.block; ctx.fill();
+      ctx.strokeStyle=THEME.blockEdge; ctx.lineWidth=2; ctx.stroke();
+      break;
+    }
+    case 'spike': {
+      ctx.beginPath();
+      if(o.rotation===180){
+        ctx.moveTo(x,y+h); ctx.lineTo(x+w/2,y); ctx.lineTo(x+w,y+h);
+      } else {
+        ctx.moveTo(x,y); ctx.lineTo(x+w/2,y+h); ctx.lineTo(x+w,y);
+      }
+      ctx.closePath();
+      ctx.fillStyle=THEME.spike; ctx.fill();
+      ctx.strokeStyle=THEME.spikeEdge; ctx.lineWidth=1.5; ctx.stroke();
+      break;
+    }
+    case 'saw': {
+      const cx=tx(b.x+b.w/2), cy=ty(b.y+b.h/2);
+      const r=0.5*Math.max(b.w,b.h)*view.s;
+      const t=performance.now()/1000;
+      ctx.save(); ctx.translate(cx,cy); ctx.rotate(t*2);
+      ctx.beginPath();
+      for(let i=0;i<12;i++){
+        const a=i/12*Math.PI*2;
+        const rr=i%2===0?r:r*0.78;
+        ctx.lineTo(Math.cos(a)*rr, Math.sin(a)*rr);
+      }
+      ctx.closePath();
+      ctx.fillStyle=THEME.saw; ctx.fill();
+      ctx.strokeStyle='#c9d2f0'; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'orb': {
+      const cx=tx(b.x+b.w/2), cy=ty(b.y+b.h/2);
+      const r=0.36*view.s;
+      const col = {yellow:'#ffd257',pink:'#ff77c8',red:'#ff5a5a',blue:'#4fb8ff',
+                   green:'#5ce07a',black:'#7a7f96',spider:'#b06bff',dash:'#5ce07a',
+                   dashPink:'#ff77c8'}[o.sub]||'#ffd257';
+      ctx.beginPath(); ctx.arc(cx,cy,r*1.6,0,7); ctx.fillStyle=col+'22'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fillStyle=col; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx,cy,r*0.55,0,7);
+      ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fill();
+      break;
+    }
+    case 'pad': {
+      const col={yellow:'#ffd257',pink:'#ff77c8',red:'#ff5a5a',
+                 blue:'#4fb8ff',spider:'#b06bff'}[o.sub]||'#5ce07a';
+      ctx.fillStyle=col;
+      roundRect(x+w*0.06, y+h*0.62, w*0.88, h*0.30, h*0.14); ctx.fill();
+      ctx.fillStyle=col+'55';
+      roundRect(x+w*0.16, y+h*0.34, w*0.68, h*0.22, h*0.10); ctx.fill();
+      break;
+    }
+    case 'portal': {
+      const col = o.sub==='gamemode' ? '#4c9bff'
+                : o.sub==='speed'    ? '#ffb84c'
+                : o.sub==='gravity'  ? '#b06bff'
+                : o.sub==='size'     ? '#ff77c8'
+                : o.sub==='mirror'   ? '#ff8a4c'
+                : o.sub==='dual'     ? '#ff8a4c'
+                : '#4c9bff';
+      ctx.strokeStyle=col; ctx.lineWidth=view.s*0.10;
+      ctx.beginPath();
+      ctx.ellipse(x+w/2, y+h/2, w*0.40, h*0.90, 0, 0, 7);
+      ctx.stroke();
+      ctx.fillStyle=col+'33';
+      ctx.beginPath();
+      ctx.ellipse(x+w/2, y+h/2, w*0.40, h*0.90, 0, 0, 7);
+      ctx.fill();
+      break;
+    }
+    case 'trigger': {
+      if(!editing) break;
+      ctx.strokeStyle='#ffcf4c'; ctx.lineWidth=2;
+      ctx.setLineDash([6,4]);
+      ctx.strokeRect(x,y,w,h);
+      ctx.setLineDash([]);
+      ctx.fillStyle='#ffcf4c';
+      ctx.font=`${Math.max(10,view.s*0.28)}px monospace`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText((o.sub||'?')[0].toUpperCase(), x+w/2, y+h/2);
+      break;
+    }
+  }
+  ctx.globalAlpha=1;
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function drawPlayer(p, color){
+  const s=view.s;
+  const cx=tx(p.x), cy=ty(p.y);
+  const size=p.scale*s;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(p.rot*Math.PI/180);
+
+  if(p.mode==='wave'){
+    ctx.beginPath();
+    ctx.moveTo(-size*0.5,-size*0.5);
+    ctx.lineTo(size*0.5,0);
+    ctx.lineTo(-size*0.5,size*0.5);
+    ctx.closePath();
+  } else if(p.mode==='ship'||p.mode==='ufo'){
+    ctx.beginPath();
+    ctx.moveTo(-size*0.55,size*0.35);
+    ctx.lineTo(size*0.6,0);
+    ctx.lineTo(-size*0.55,-size*0.35);
+    ctx.closePath();
+  } else {
+    ctx.beginPath();
+    ctx.rect(-size*0.5,-size*0.5,size,size);
+  }
+  ctx.fillStyle=color;
+  ctx.shadowColor=color; ctx.shadowBlur=18;
+  ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.stroke();
+
+  // eye
+  ctx.beginPath();
+  ctx.arc(size*0.12,-size*0.12,size*0.11,0,7);
+  ctx.fillStyle='#0b0e14'; ctx.fill();
+
+  ctx.restore();
+}
+
+/* ==========================================================================
+   12. EDITOR
+   ========================================================================== */
+let editCam={x:-6,y:-3,zoom:1};
+let selectedTool=null;
+let editingDrag=false;
+
+const PALETTE=[
+  {cat:'Blocks', items:[
+    {label:'Block',      make:(x,y)=>({type:'block',x,y})},
+    {label:'Slab (½)',   make:(x,y)=>({type:'block',x,y,scaleY:0.5})},
+    {label:'Slope ↗',    make:(x,y)=>({type:'slope',x,y})},
+    {label:'Slope ↘',    make:(x,y)=>({type:'slope',x,y,rotation:180})},
+    {label:'D-Block',    make:(x,y)=>({type:'block',x,y,specialFlags:['D_BLOCK']})},
+    {label:'H-Block',    make:(x,y)=>({type:'block',x,y,specialFlags:['H_BLOCK']})},
+  ]},
+  {cat:'Hazards', items:[
+    {label:'Spike',      make:(x,y)=>({type:'spike',x,y})},
+    {label:'Spike ↓',    make:(x,y)=>({type:'spike',x,y,rotation:180})},
+    {label:'Saw',        make:(x,y)=>({type:'saw',x,y})},
+  ]},
+  {cat:'Orbs', items:[
+    {label:'Yellow', make:(x,y)=>({type:'orb',x,y,sub:'yellow'})},
+    {label:'Pink',   make:(x,y)=>({type:'orb',x,y,sub:'pink'})},
+    {label:'Red',    make:(x,y)=>({type:'orb',x,y,sub:'red'})},
+    {label:'Blue',   make:(x,y)=>({type:'orb',x,y,sub:'blue'})},
+    {label:'Green',  make:(x,y)=>({type:'orb',x,y,sub:'green'})},
+    {label:'Black',  make:(x,y)=>({type:'orb',x,y,sub:'black'})},
+    {label:'Spider', make:(x,y)=>({type:'orb',x,y,sub:'spider'})},
+    {label:'Dash',   make:(x,y)=>({type:'orb',x,y,sub:'dash'})},
+  ]},
+  {cat:'Pads', items:[
+    {label:'Yellow', make:(x,y)=>({type:'pad',x,y,sub:'yellow'})},
+    {label:'Pink',   make:(x,y)=>({type:'pad',x,y,sub:'pink'})},
+    {label:'Red',    make:(x,y)=>({type:'pad',x,y,sub:'red'})},
+    {label:'Blue',   make:(x,y)=>({type:'pad',x,y,sub:'blue'})},
+    {label:'Spider', make:(x,y)=>({type:'pad',x,y,sub:'spider'})},
+  ]},
+  {cat:'Gamemode Portals', items:[
+    {label:'Cube',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'cube'})},
+    {label:'Ship',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ship'})},
+    {label:'Ball',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ball'})},
+    {label:'UFO',    make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ufo'})},
+    {label:'Wave',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'wave'})},
+    {label:'Robot',  make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'robot'})},
+    {label:'Spider', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'spider'})},
+    {label:'Swing',  make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'swing'})},
+  ]},
+  {cat:'Other Portals', items:[
+    {label:'Speed 0.5x', make:(x,y)=>({type:'portal',x,y,sub:'speed',param:0})},
+    {label:'Speed 1x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:1})},
+    {label:'Speed 2x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:2})},
+    {label:'Speed 3x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:3})},
+    {label:'Speed 4x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:4})},
+    {label:'Grav Normal',make:(x,y)=>({type:'portal',x,y,sub:'gravity',param:'normal'})},
+    {label:'Grav Invert',make:(x,y)=>({type:'portal',x,y,sub:'gravity',param:'inverted'})},
+    {label:'Mini',       make:(x,y)=>({type:'portal',x,y,sub:'size',param:'mini'})},
+    {label:'Normal Size',make:(x,y)=>({type:'portal',x,y,sub:'size',param:'normal'})},
+    {label:'Mirror On',  make:(x,y)=>({type:'portal',x,y,sub:'mirror',param:'reversed'})},
+    {label:'Mirror Off', make:(x,y)=>({type:'portal',x,y,sub:'mirror',param:'normal'})},
+  ]},
+  {cat:'Triggers', items:[
+    {label:'Move',   make:(x,y)=>({type:'trigger',x,y,sub:'move',
+        groupIds:[7],params:{dx:0,dy:-3,dur:1.2,ease:'easeInOut'}})},
+    {label:'Rotate', make:(x,y)=>({type:'trigger',x,y,sub:'rotate',
+        groupIds:[7],params:{deg:90,dur:1,ease:'easeInOut'}})},
+    {label:'Alpha',  make:(x,y)=>({type:'trigger',x,y,sub:'alpha',
+        groupIds:[7],params:{to:0,dur:0.5}})},
+    {label:'Spawn',  make:(x,y)=>({type:'trigger',x,y,sub:'spawn',
+        params:{targetGroup:8,delay:0.5}})},
+    {label:'Camera', make:(x,y)=>({type:'trigger',x,y,sub:'camera',
+        params:{zoom:0.8,dur:1}})},
+  ]},
+  {cat:'Tools', items:[
+    {label:'✖ Eraser', erase:true},
+  ]}
+];
+
+function buildPalette(){
+  const el=document.getElementById('palette');
+  el.innerHTML='';
+  for(const cat of PALETTE){
+    const h=document.createElement('h3'); h.textContent=cat.cat; el.appendChild(h);
+    for(const it of cat.items){
+      const b=document.createElement('button');
+      b.className='btn'+(selectedTool===it?' sel':'');
+      b.textContent=it.label;
+      b.onclick=()=>{ selectedTool=it; buildPalette(); };
+      el.appendChild(b);
+    }
+  }
+}
+buildPalette();
+
+function screenToWorld(mx,my){
+  return {
+    x: view.x + mx/view.s,
+    y: view.y + (H-my)/view.s
+  };
+}
+
+function placeAt(mx,my){
+  if(!selectedTool) return;
+  const w=screenToWorld(mx,my);
+  const gx=Math.floor(w.x), gy=Math.floor(w.y);
+
+  if(selectedTool.erase){
+    for(let i=level.objects.length-1;i>=0;i--){
+      const o=level.objects[i]; const b=aabb(o);
+      if(gx>=b.x&&gx<b.x+b.w&&gy>=b.y&&gy<b.y+b.h){
+        level.objects.splice(i,1);
+      }
+    }
+    gridDirty=true; rebuildGrid();
+    return;
+  }
+  const spec=selectedTool.make(gx,gy);
+  const o=mk(spec.type,spec.x,spec.y,spec);
+  level.objects.push(o);
+  gridDirty=true; rebuildGrid();
+}
+
+/* ==========================================================================
+   13. MAIN LOOP
+   ========================================================================== */
+let last=performance.now(), acc=0;
+
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt=(now-last)/1000; last=now;
+  if(dt>0.25) dt=0.25;
+  acc+=dt;
+
+  let guard=0;
+  while(acc>=TICK && guard++<600){
+    Input.beginTick();
+    tick(TICK);
+    acc-=TICK;
+  }
+
+  render();
+  updateHUD();
+}
+
+/* ==========================================================================
+   14. HUD
+   ========================================================================== */
+const hud=document.getElementById('hud');
+function updateHUD(){
+  const spd = SPEEDS[player.speedIdx];
+  const spdName = ['0.5×','1×','2×','3×','4×'][player.speedIdx];
+  hud.innerHTML =
+    `<b>PULSE</b> &nbsp;·&nbsp; ${state==='play'?'PLAY':'EDIT'}<br>`+
+    `Mode <b>${player.mode.toUpperCase()}</b> &nbsp; Speed <b>${spdName}</b> `+
+    `(${spd.toFixed(1)} blk/s)<br>`+
+    `Gravity <b>${player.gravSign>0?'NORMAL':'INVERTED'}</b> &nbsp; `+
+    `Scale <b>${player.scale.toFixed(1)}</b><br>`+
+    `Attempts <b>${attempts}</b> &nbsp; Objects <b>${level.objects.length}</b><br>`+
+    `<span style="color:#8fa4c8">Space/Click = action &nbsp; R = restart &nbsp; E = editor</span>`;
+}
+
+/* ==========================================================================
+   15. INPUT BINDINGS
+   ========================================================================== */
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
+    e.preventDefault(); Input.down();
+  }
+  if(e.code==='KeyR'){ resetRun(); attempts=0; }
+  if(e.code==='KeyE'){ toggleEditor(); }
+});
+window.addEventListener('keyup',e=>{
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){ Input.up(); }
+});
+
+canvas.addEventListener('mousedown',e=>{
+  if(state==='play'){ Input.down(); return; }
+  // editor
+  if(e.button===2){ selectedTool={erase:true,label:'Eraser'}; }
+  editingDrag=true;
+  placeAt(e.offsetX*devicePixelRatio, e.offsetY*devicePixelRatio);
+});
+window.addEventListener('mouseup',()=>{
+  if(state==='play'){ Input.up(); }
+  editingDrag=false;
+});
+canvas.addEventListener('mousemove',e=>{
+  if(state==='play'||!editingDrag) return;
+  placeAt(e.offsetX*devicePixelRatio, e.offsetY*devicePixelRatio);
+});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* editor panning with middle mouse or arrows */
+let panning=false, panStart={x:0,y:0,cx:0,cy:0};
+canvas.addEventListener('mousedown',e=>{
+  if(state==='edit' && e.button===1){
+    panning=true;
+    panStart={x:e.clientX,y:e.clientY,cx:editCam.x,cy:editCam.y};
+  }
+},true);
+window.addEventListener('mousemove',e=>{
+  if(panning){
+    editCam.x = panStart.cx - (e.clientX-panStart.x)/(PX*editCam.zoom);
+    editCam.y = panStart.cy + (e.clientY-panStart.y)/(PX*editCam.zoom);
+  }
+},true);
+window.addEventListener('mouseup',()=>{ panning=false; },true);
+
+canvas.addEventListener('wheel',e=>{
+  if(state!=='edit') return;
+  e.preventDefault();
+  editCam.zoom = clamp(editCam.zoom * (e.deltaY>0?0.9:1.1), 0.35, 3);
+},{passive:false});
+
+/* ==========================================================================
+   16. TOOLBAR
+   ========================================================================== */
+const btnPlay=document.getElementById('btnPlay');
+const btnEdit=document.getElementById('btnEdit');
+
+function setMode(m){
+  state=m;
+  document.getElementById('palette').style.display = m==='edit'?'block':'none';
+  btnPlay.classList.toggle('on', m==='play');
+  btnEdit.classList.toggle('on', m==='edit');
+  if(m==='edit'){
+    editCam.x = player.x-5; editCam.y = player.y-4.5;
+    selectedTool = PALETTE[0].items[0];
+    buildPalette();
+  } else {
+    resetRun(); attempts=0;
+  }
+}
+btnPlay.onclick=()=>setMode('play');
+btnEdit.onclick=()=>setMode('edit');
+document.getElementById('btnRestart').onclick=()=>{ resetRun(); attempts=0; };
+document.getElementById('btnExport').onclick=()=>{
+  const data=JSON.stringify({meta:level.meta,objects:level.objects.map(o=>({
+    id:o.id,type:o.type,x:o.x,y:o.y,rotation:o.rotation,scaleX:o.scaleX,scaleY:o.scaleY,
+    zLayer:o.zLayer,groupIds:o.groupIds,specialFlags:o.specialFlags,
+    sub:o.sub,param:o.param,params:o.params
+  }))},null,2);
+  const blob=new Blob([data],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='level.json'; a.click();
+};
+document.getElementById('btnImport').onclick=()=>{
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='.json';
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const d=JSON.parse(r.result);
+        level.objects = d.objects.map(o=>{
+          const n=mk(o.type,o.x,o.y,o);
+          n.id=o.id; return n;
+        });
+        idCounter = Math.max(1,...level.objects.map(o=>o.id))+1;
+        gridDirty=true; rebuildGrid();
+        resetRun(); attempts=0;
+      }catch(err){ alert('Bad level JSON: '+err.message); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+};
+
+function toggleEditor(){ setMode(state==='edit'?'play':'edit'); }
+
+/* ==========================================================================
+   17. BOOT
+   ========================================================================== */
+level = makeDefaultLevel();
+rebuildGrid();
+player = new Player(0,0.5);
+camX = player.x-5; camY = player.y-4.5;
+setMode('play');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
