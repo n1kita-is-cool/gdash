@@ -15,7 +15,6 @@
   }
   canvas { display: block; touch-action: none; }
 
-  /* ══════════ PAUSE BUTTON (in-game) ══════════ */
   #pauseBtn {
     position: fixed; z-index: 5;
     right: 18px; bottom: 22px;
@@ -32,7 +31,6 @@
   #pauseBtn:hover { background: rgba(34,211,238,.2); box-shadow: inset 0 0 0 2px rgba(34,211,238,.8); }
   #pauseBtn:active { transform: scale(.94); }
 
-  /* ══════════ EDITOR UI ══════════ */
   #editorUI {
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
     pointer-events: none; z-index: 8; display: none;
@@ -69,7 +67,6 @@
   .action-btn.delete { background: #ef4444; color: #fff; box-shadow: 0 0 15px rgba(239,68,68,0.6); }
   .action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
 
-  /* ══════════ OVERLAY / MENUS ══════════ */
   #overlay {
     position: fixed; inset: 0; z-index: 10;
     display: none; align-items: center; justify-content: center;
@@ -116,7 +113,6 @@
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
 
-  /* ══════════ TYPOGRAPHY ══════════ */
   .eyebrow {
     margin: 0 0 10px;
     font-size: clamp(10px, 2.4vw, 12px);
@@ -174,7 +170,6 @@
   }
   .stat-badge.coin { color: #fbbf24; background: rgba(251,191,36,.08); box-shadow: inset 0 0 0 1.5px rgba(251,191,36,.35); }
 
-  /* ══════════ RULES ══════════ */
   .rules { list-style: none; margin: 0 0 28px; padding: 0; text-align: left; }
   .rules li {
     position: relative;
@@ -202,7 +197,6 @@
   .yellow { color: #fbbf24; }
   .green  { color: #4ade80; }
 
-  /* ══════════ LEVEL GRID ══════════ */
   .levelGrid, .skinGrid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -244,19 +238,15 @@
   .lvName { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; line-height: 1.2; }
   .lvDiff { font-size: 9px; letter-spacing: 2.5px; font-weight: 700; }
 
-  /* ══════════ SKIN PREVIEW ══════════ */
   .skin-preview {
     display: flex; gap: 4px; margin-top: 6px; width: 100%; justify-content: space-between;
   }
   .skin-sq {
-    width: 20px; height: 20px; border-radius: 4px; border: 2px solid rgba(255,255,255,0.2);
+    width: 22px; height: 22px;
+    border: 2px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
   }
-  .skin-sq.cube { border-radius: 4px; }
-  .skin-sq.ship { border-radius: 50% 50% 4px 4px; }
-  .skin-sq.ufo { border-radius: 50%; }
-  .skin-sq.spider { border-radius: 4px; transform: rotate(45deg); }
 
-  /* ══════════ BUTTONS ══════════ */
   .btn {
     display: block; width: 100%; margin: 0 auto 12px;
     font-family: inherit; font-weight: 800;
@@ -296,7 +286,6 @@
   .btn.buy:hover { background: #fef08a; box-shadow: 0 0 15px rgba(251,191,36,0.8); }
   .btn.buy:disabled { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.3); box-shadow: none; cursor: not-allowed; }
 
-  /* ══════════ SETTINGS TOGGLES ══════════ */
   .setting-row {
     display: flex; justify-content: space-between; align-items: center;
     margin-bottom: 16px; background: rgba(255,255,255,0.03);
@@ -328,7 +317,7 @@
     .rules li { padding: 7px 0 7px 24px; }
     .levelCard, .skinCard { padding: 10px 11px 9px; gap: 4px; }
     .lvName { font-size: 12px; }
-    .skin-sq { width: 16px; height: 16px; }
+    .skin-sq { width: 18px; height: 18px; }
   }
 </style>
 </head>
@@ -337,7 +326,6 @@
 <canvas id="c"></canvas>
 <button id="pauseBtn" aria-label="Pause">❚❚</button>
 
-<!-- ══════════ EDITOR UI ══════════ -->
 <div id="editorUI">
   <div class="toolbar-top">
     <button class="tool-btn active" data-tool="spike">Spike</button>
@@ -358,10 +346,7 @@
   </div>
 </div>
 
-<!-- ══════════ MENUS ══════════ -->
 <div id="overlay" class="show" data-screen="menu">
-
-  <!-- MAIN MENU -->
   <div class="screen" data-screen="menu">
     <p class="eyebrow">ONE-BUTTON RUNNER</p>
     <h1>CUBE DASH</h1>
@@ -378,7 +363,6 @@
     <button class="btn ghost" id="btnSettings">SETTINGS</button>
   </div>
 
-  <!-- LEVEL SELECT -->
   <div class="screen" data-screen="levels">
     <h2>SELECT LEVEL</h2>
     <p class="sub">Clear a level to unlock the next.</p>
@@ -386,7 +370,6 @@
     <button class="btn ghost" id="btnLevelsBack">BACK</button>
   </div>
 
-  <!-- SKINS SELECT -->
   <div class="screen" data-screen="skins">
     <h2>SKINS</h2>
     <p class="sub">Unlock custom characters with coins.</p>
@@ -397,7 +380,6 @@
     <button class="btn ghost" id="btnSkinsBack">BACK</button>
   </div>
 
-  <!-- HOW TO PLAY -->
   <div class="screen" data-screen="how">
     <h2>HOW TO PLAY</h2>
     <ul class="rules">
@@ -406,13 +388,12 @@
       <li><b class="orange">Ship:</b> Hold to fly up, release to fall</li>
       <li><b class="purple">UFO:</b> Tap to flap upwards</li>
       <li><b class="cyan">Spider:</b> Tap to teleport to the opposite surface</li>
-      <li><b class="green">Jump Pads:</b> Step on these for a double jump!</li>
+      <li><b class="green">Jump Pads:</b> Step on these for a super jump!</li>
       <li>Avoid spikes and blocks. Collect <b class="yellow">coins</b>!</li>
     </ul>
     <button class="btn ghost" id="btnBack">BACK</button>
   </div>
 
-  <!-- SETTINGS -->
   <div class="screen" data-screen="settings">
     <h2>SETTINGS</h2>
     <p class="sub">Customize your experience.</p>
@@ -430,7 +411,6 @@
     <button class="btn ghost" id="btnSettingsBack" style="margin-top: 10px;">BACK</button>
   </div>
 
-  <!-- PAUSE -->
   <div class="screen" data-screen="pause">
     <h2>PAUSED</h2>
     <p class="sub" id="pauseSub">Level 1 — First Steps</p>
@@ -440,7 +420,6 @@
     <button class="btn ghost" id="btnQuit">MAIN MENU</button>
   </div>
 
-  <!-- WIN -->
   <div class="screen" data-screen="win">
     <h2 class="win" id="winTitle">LEVEL COMPLETE</h2>
     <p class="sub" id="winStats"></p>
@@ -448,16 +427,12 @@
     <button class="btn ghost" id="btnAgain">REPLAY</button>
     <button class="btn ghost" id="btnWinMenu">MAIN MENU</button>
   </div>
-
 </div>
 
 <script>
 (() => {
 'use strict';
 
-/* ══════════════════════════════════════════════════════════
-   CANVAS / VIEWPORT
-   ══════════════════════════════════════════════════════════ */
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d', { alpha: false });
 
@@ -483,9 +458,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-/* ══════════════════════════════════════════════════════════
-   TUNING
-   ══════════════════════════════════════════════════════════ */
+/* TUNING */
 const ZOOM      = 1.15;
 const SIZE      = 46;
 const GRAVITY   = 3050;
@@ -493,19 +466,15 @@ const JUMP_V    = -882;
 const SPEED     = 480;
 const PLAYER_SX = 0.28;
 
-// Ship Tuning (Geometry Dash Style)
 const SHIP_GRAVITY = 2900;
 const SHIP_THRUST  = -4800;
 const SHIP_MAX_VY  = 1000;
 
-// UFO Tuning (Floatier)
 const UFO_GRAVITY = 1800;
 const UFO_JUMP_V  = -580;
 const UFO_MAX_VY  = 800;
 
-/* ══════════════════════════════════════════════════════════
-   THEMES
-   ══════════════════════════════════════════════════════════ */
+/* THEMES */
 const THEMES = {
   purple: { top:'#080413', mid:'#1c0e3a', bot:'#3d1a63', grid:'rgba(139,92,246,0.22)', glow:'rgba(168,85,247,0.35)', edge:'#a855f7', edge2:'#e9d5ff', gA:'#1a0f30', gB:'#07030f' },
   ocean:  { top:'#010912', mid:'#062a42', bot:'#0b4a63', grid:'rgba(34,211,238,0.20)',  glow:'rgba(34,211,238,0.35)',  edge:'#22d3ee', edge2:'#a5f3fc', gA:'#052330', gB:'#01080d' },
@@ -518,78 +487,68 @@ const THEMES = {
   gold:   { top:'#141002', mid:'#3a2e08', bot:'#6b5510', grid:'rgba(250,204,21,0.20)',  glow:'rgba(250,204,21,0.35)',  edge:'#facc15', edge2:'#fef9c3', gA:'#1f1804', gB:'#0a0701' }
 };
 
-/* ══════════════════════════════════════════════════════════
-   SKINS (Added Shapes and RGB)
-   ══════════════════════════════════════════════════════════ */
+/* SKINS — each has a UNIQUE shape */
 const SKINS = [
-  { id: 0, name: 'CYBER', price: 0, isRgb: false, shape: 'square', c: {
+  { id: 0, name: 'CYBER', price: 0, shape: 'square', rgb: null, c: {
       cube:   { p: '#00ffff', s: '#000000', g: 'rgba(0,255,255,1)' },
       ship:   { p: '#00ffff', s: '#000000', g: 'rgba(0,255,255,1)' },
       ufo:    { p: '#222222', s: '#00ffff', g: 'rgba(0,255,255,1)' },
       spider: { p: '#00ffff', s: '#222222', g: 'rgba(0,255,255,1)' }
     }
   },
-  { id: 1, name: 'ALIEN', price: 10, isRgb: false, shape: 'circle', c: {
+  { id: 1, name: 'ALIEN', price: 10, shape: 'circle', rgb: null, c: {
       cube:   { p: '#39ff14', s: '#003300', g: 'rgba(57,255,20,1)' },
       ship:   { p: '#39ff14', s: '#003300', g: 'rgba(57,255,20,1)' },
       ufo:    { p: '#888888', s: '#39ff14', g: 'rgba(57,255,20,1)' },
       spider: { p: '#39ff14', s: '#003300', g: 'rgba(57,255,20,1)' }
     }
   },
-  { id: 2, name: 'FROST', price: 25, isRgb: false, shape: 'triangle', c: {
+  { id: 2, name: 'FROST', price: 25, shape: 'triangle', rgb: null, c: {
       cube:   { p: '#e0ffff', s: '#87ceeb', g: 'rgba(224,255,255,1)' },
       ship:   { p: '#e0ffff', s: '#87ceeb', g: 'rgba(224,255,255,1)' },
       ufo:    { p: '#87ceeb', s: '#ffffff', g: 'rgba(135,206,235,1)' },
       spider: { p: '#ffffff', s: '#87ceeb', g: 'rgba(255,255,255,1)' }
     }
   },
-  { id: 3, name: 'MAGMA', price: 50, isRgb: false, shape: 'diamond', c: {
+  { id: 3, name: 'MAGMA', price: 50, shape: 'diamond', rgb: null, c: {
       cube:   { p: '#ff4500', s: '#8b0000', g: 'rgba(255,69,0,1)' },
       ship:   { p: '#ff4500', s: '#8b0000', g: 'rgba(255,69,0,1)' },
       ufo:    { p: '#2b2b2b', s: '#ff4500', g: 'rgba(255,69,0,1)' },
       spider: { p: '#ff4500', s: '#2b2b2b', g: 'rgba(255,69,0,1)' }
     }
   },
-  { id: 4, name: 'RAINBOW', price: 100, isRgb: true, shape: 'square', c: {} },
-  { id: 5, name: 'PRISM', price: 150, isRgb: true, shape: 'triangle', c: {} },
-  { id: 6, name: 'GLITCH', price: 200, isRgb: true, shape: 'diamond', c: {} }
+  { id: 4, name: 'RAINBOW', price: 100, shape: 'square', rgb: 'rainbow', c: {} },
+  { id: 5, name: 'PRISM',   price: 150, shape: 'hexagon', rgb: 'prism',   c: {} },
+  { id: 6, name: 'GLITCH',  price: 200, shape: 'star',    rgb: 'glitch',  c: {} }
 ];
 
-/* ══════════════════════════════════════════════════════════
-   LEVELS (Exactly 30 Base Levels)
-   ══════════════════════════════════════════════════════════ */
+/* LEVELS — exactly 30 base */
 const LEVELS = [
-  // 1-5 EASY
   { name: 'FIRST STEPS', diff: 'EASY', theme: 'purple', length: 4000, bpm: 115, defs: [['s', 800], ['s', 1200], ['s', 1600], ['c', 1800, 100], ['s', 2000], ['s', 2400], ['s', 2800], ['s', 3200]] },
   { name: 'JUMP START', diff: 'EASY', theme: 'ocean', length: 4500, bpm: 120, defs: [['s', 800], ['b', 1200, 0, 92, 46], ['s', 1700], ['c', 2000, 50], ['s', 2200], ['b', 2600, 0, 92, 46], ['s', 3100], ['s', 3500], ['s', 3900]] },
   { name: 'TAKE FLIGHT', diff: 'EASY', theme: 'sky', length: 5000, bpm: 125, defs: [['s', 800], ['s', 1200], ['p', 1600, 'ship'], ['s', 2000], ['cs', 2200], ['s', 2400], ['cs', 2600], ['c', 2700, 150], ['p', 3400, 'cube'], ['s', 3900], ['s', 4300], ['s', 4700]] },
   { name: 'STARLIGHT', diff: 'EASY', theme: 'gold', length: 5200, bpm: 130, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1600], ['cs', 1700], ['s', 2000], ['cs', 2100], ['c', 2200, 92], ['s', 2400], ['cs', 2500], ['p', 3200, 'cube'], ['b', 3600, 0, 92, 46], ['s', 4100], ['s', 4500], ['s', 4900]] },
   { name: 'SPIN CYCLE', diff: 'EASY', theme: 'ice', length: 5500, bpm: 135, defs: [['s', 800], ['s', 850], ['b', 1300, 0, 138, 46], ['c', 1500, 100], ['s', 1800], ['s', 2200], ['s', 2600], ['b', 3000, 0, 92, 46], ['pad', 3400], ['s', 3700], ['s', 4100], ['s', 4500], ['s', 4900]] },
-  // 6-10 NORMAL
   { name: 'UPSIDE DOWN', diff: 'NORMAL', theme: 'toxic', length: 6000, bpm: 140, defs: [['s', 800], ['p', 1200, 'spider'], ['s', 1500], ['cs', 1800], ['s', 2100], ['c', 2300, 150], ['cs', 2400], ['s', 2700], ['p', 3100, 'cube'], ['b', 3500, 0, 92, 46], ['pad', 3800], ['s', 4200], ['s', 4600], ['s', 5000], ['s', 5400]] },
   { name: 'DOUBLE TROUBLE', diff: 'NORMAL', theme: 'ember', length: 6200, bpm: 142, defs: [['s', 800], ['s', 850], ['b', 1300, 0, 92, 46], ['s', 1800], ['s', 1846], ['p', 2200, 'ship'], ['s', 2500], ['cs', 2600], ['s', 2800], ['cs', 2900], ['c', 3000, 92], ['s', 3200], ['cs', 3300], ['p', 4000, 'cube'], ['s', 4500], ['s', 4546], ['s', 4900], ['s', 5300], ['s', 5700]] },
   { name: 'TELEPORT', diff: 'NORMAL', theme: 'blood', length: 6400, bpm: 145, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1500], ['cs', 1600], ['s', 1900], ['cs', 2000], ['c', 2200, 92], ['cs', 2400], ['s', 2600], ['cs', 2700], ['p', 3400, 'cube'], ['b', 3800, 0, 138, 46], ['pad', 4000], ['s', 4400], ['s', 4746], ['s', 5100], ['s', 5500], ['s', 5900]] },
   { name: 'WEB SLINGER', diff: 'NORMAL', theme: 'void', length: 6600, bpm: 148, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1400], ['s', 1700], ['c', 1900, 150], ['cs', 2000], ['s', 2300], ['cs', 2600], ['p', 3000, 'cube'], ['b', 3400, 0, 92, 46], ['s', 3900], ['s', 3946], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100]] },
   { name: 'MIX IT UP', diff: 'NORMAL', theme: 'purple', length: 6800, bpm: 150, defs: [['s', 800], ['p', 1200, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1900], ['cs', 2000], ['c', 2100, 92], ['p', 2600, 'ufo'], ['s', 3000], ['cs', 3100], ['s', 3300], ['cs', 3400], ['p', 3800, 'cube'], ['b', 4200, 0, 92, 46], ['s', 4700], ['s', 4746], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300]] },
-  // 11-15 HARD
   { name: 'OVERDRIVE', diff: 'HARD', theme: 'ocean', length: 7000, bpm: 152, defs: [['s', 800], ['s', 846], ['s', 1300], ['b', 1700, 0, 92, 46], ['s', 2200], ['s', 2246], ['p', 2600, 'ship'], ['s', 2900], ['cs', 3000], ['s', 3100], ['cs', 3200], ['c', 3300, 92], ['cs', 3400], ['p', 3900, 'cube'], ['b', 4300, 0, 138, 46], ['pad', 4600], ['s', 5000], ['s', 5200], ['s', 5600], ['s', 6000], ['s', 6400]] },
   { name: 'SKY HIGH', diff: 'HARD', theme: 'sky', length: 7200, bpm: 155, defs: [['p', 800, 'ufo'], ['s', 1100], ['cs', 1200], ['s', 1400], ['cs', 1500], ['c', 1600, 92], ['s', 1800], ['cs', 1900], ['s', 2100], ['cs', 2200], ['p', 3000, 'cube'], ['b', 3400, 0, 92, 46], ['s', 3900], ['s', 3946], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500]] },
   { name: 'STAIRWAY', diff: 'HARD', theme: 'gold', length: 7400, bpm: 158, defs: [['s', 800], ['s', 846], ['b', 1300, 0, 92, 46], ['b', 1392, 0, 92, 92], ['c', 1500, 150], ['s', 1800], ['s', 1846], ['s', 2200], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['p', 3900, 'cube'], ['b', 4300, 0, 138, 46], ['s', 4800], ['s', 4846], ['s', 5200], ['s', 5600], ['s', 6000], ['s', 6400], ['s', 6800]] },
   { name: 'GRAVITY', diff: 'HARD', theme: 'ice', length: 7600, bpm: 160, defs: [['s', 800], ['p', 1200, 'ship'], ['s', 1500], ['cs', 1600], ['s', 1700], ['cs', 1800], ['c', 1900, 92], ['cs', 2000], ['s', 2100], ['cs', 2200], ['p', 2700, 'cube'], ['b', 3100, 0, 92, 46], ['s', 3600], ['s', 3646], ['b', 4100, 0, 138, 46], ['s', 4600], ['s', 5000], ['s', 5400], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000]] },
   { name: 'NEON NIGHT', diff: 'HARD', theme: 'toxic', length: 7800, bpm: 162, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['c', 1700, 150], ['cs', 1800], ['s', 2000], ['cs', 2200], ['s', 2400], ['p', 2800, 'ufo'], ['s', 3000], ['cs', 3100], ['s', 3300], ['cs', 3400], ['p', 3800, 'cube'], ['b', 4200, 0, 92, 46], ['pad', 4500], ['s', 4900], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300], ['s', 6700], ['s', 7100]] },
-  // 16-20 HARDER
   { name: 'RUSH', diff: 'HARDER', theme: 'ember', length: 8000, bpm: 165, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['s', 2200], ['p', 2600, 'cube'], ['b', 3000, 0, 92, 46], ['s', 3500], ['s', 3546], ['s', 3900], ['s', 4300], ['s', 4700], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300], ['s', 6700], ['s', 7100], ['s', 7500]] },
   { name: 'COSMIC', diff: 'HARDER', theme: 'blood', length: 8200, bpm: 168, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1500], ['cs', 1600], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['s', 2300], ['cs', 2400], ['p', 2700, 'spider'], ['s', 3000], ['cs', 3300], ['s', 3600], ['p', 4000, 'cube'], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 4946], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700]] },
   { name: 'ACROBATIC', diff: 'HARDER', theme: 'void', length: 8400, bpm: 170, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['cs', 1700], ['c', 1900, 150], ['s', 2100], ['cs', 2300], ['s', 2500], ['p', 2900, 'ship'], ['s', 3200], ['cs', 3300], ['s', 3400], ['cs', 3500], ['s', 3700], ['p', 4100, 'cube'], ['b', 4500, 0, 92, 46], ['pad', 4800], ['s', 5200], ['s', 5400], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800]] },
   { name: 'FRENZY', diff: 'HARDER', theme: 'purple', length: 8600, bpm: 172, defs: [['s', 800], ['s', 846], ['s', 892], ['b', 1300, 0, 138, 46], ['s', 1800], ['s', 1846], ['p', 2200, 'ship'], ['s', 2500], ['cs', 2600], ['s', 2700], ['cs', 2800], ['s', 3000], ['c', 3100, 92], ['p', 3400, 'ufo'], ['s', 3700], ['cs', 3800], ['s', 3900], ['cs', 4000], ['p', 4400, 'cube'], ['b', 4800, 0, 92, 46], ['s', 5300], ['s', 5346], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700], ['s', 8100]] },
   { name: 'BREAKNECK', diff: 'HARDER', theme: 'ocean', length: 8800, bpm: 175, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ship'], ['s', 2800], ['cs', 2900], ['s', 3000], ['cs', 3100], ['c', 3200, 92], ['cs', 3300], ['s', 3500], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['p', 5300, 'cube'], ['b', 5700, 0, 138, 46], ['s', 6200], ['s', 6246], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600]] },
-  // 21-25 INSANE
   { name: 'DARK VOID', diff: 'INSANE', theme: 'sky', length: 9000, bpm: 178, defs: [['p', 800, 'ufo'], ['s', 1100], ['cs', 1200], ['s', 1400], ['cs', 1500], ['c', 1600, 92], ['cs', 1700], ['s', 1900], ['cs', 2000], ['p', 2300, 'spider'], ['s', 2600], ['cs', 2900], ['s', 3200], ['p', 3600, 'cube'], ['b', 4000, 0, 92, 46], ['s', 4500], ['s', 4546], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700], ['s', 8100], ['s', 8500]] },
   { name: 'SHATTER', diff: 'INSANE', theme: 'gold', length: 9200, bpm: 180, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['p', 2600, 'cube'], ['b', 3000, 0, 138, 46], ['pad', 3300], ['s', 3700], ['s', 3900], ['p', 4700, 'ufo'], ['s', 5000], ['cs', 5100], ['s', 5200], ['cs', 5300], ['p', 5700, 'cube'], ['b', 6100, 0, 92, 46], ['s', 6600], ['s', 6646], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000]] },
   { name: 'REVERSE', diff: 'INSANE', theme: 'ice', length: 9400, bpm: 182, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['cs', 1700], ['c', 1900, 150], ['s', 2100], ['cs', 2300], ['s', 2500], ['cs', 2700], ['s', 2900], ['p', 3300, 'ship'], ['s', 3600], ['cs', 3700], ['s', 3800], ['cs', 3900], ['p', 4500, 'cube'], ['b', 4900, 0, 138, 46], ['s', 5400], ['s', 5446], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000]] },
   { name: 'APEX', diff: 'INSANE', theme: 'toxic', length: 9600, bpm: 185, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ufo'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['cs', 3800], ['s', 4100], ['p', 4500, 'cube'], ['b', 4900, 0, 92, 46], ['s', 5400], ['s', 5446], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000], ['s', 9400]] },
   { name: 'COSMIC DUST', diff: 'INSANE', theme: 'ember', length: 9800, bpm: 188, defs: [['s', 800], ['s', 846], ['p', 1200, 'ship'], ['s', 1500], ['cs', 1600], ['s', 1700], ['cs', 1800], ['c', 1900, 92], ['cs', 2000], ['p', 2500, 'cube'], ['b', 2900, 0, 138, 46], ['s', 3400], ['s', 3446], ['p', 3800, 'ufo'], ['s', 4100], ['cs', 4200], ['s', 4300], ['cs', 4400], ['p', 5000, 'spider'], ['s', 5300], ['cs', 5600], ['s', 5900], ['p', 6300, 'cube'], ['b', 6700, 0, 92, 46], ['s', 7200], ['s', 7246], ['s', 7600], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600]] },
-  // 26-30 EXTREME
   { name: 'OMEGA', diff: 'EXTREME', theme: 'blood', length: 10000, bpm: 190, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ship'], ['s', 2800], ['cs', 2900], ['s', 3000], ['cs', 3100], ['c', 3200, 92], ['cs', 3300], ['s', 3500], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['cs', 5200], ['s', 5500], ['p', 5900, 'cube'], ['b', 6300, 0, 138, 46], ['s', 6800], ['s', 6846], ['s', 7200], ['s', 7600], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600], ['s', 9800]] },
   { name: 'INFINITY', diff: 'EXTREME', theme: 'void', length: 10500, bpm: 195, defs: [['p', 800, 'ufo'], ['s', 1100], ['cs', 1200], ['s', 1400], ['cs', 1500], ['c', 1600, 92], ['cs', 1700], ['s', 1900], ['cs', 2000], ['p', 2300, 'spider'], ['s', 2600], ['cs', 2900], ['s', 3200], ['cs', 3500], ['s', 3800], ['p', 4200, 'cube'], ['b', 4600, 0, 92, 46], ['s', 5100], ['s', 5146], ['p', 5500, 'ship'], ['s', 5800], ['cs', 5900], ['s', 6000], ['cs', 6100], ['p', 6700, 'cube'], ['b', 7100, 0, 138, 46], ['s', 7600], ['s', 7646], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600], ['s', 10000], ['s', 10200]] },
   { name: 'CHAOS', diff: 'EXTREME', theme: 'purple', length: 11000, bpm: 200, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['cs', 3800], ['s', 4100], ['p', 4500, 'ufo'], ['s', 4800], ['cs', 4900], ['s', 5000], ['cs', 5100], ['p', 5700, 'cube'], ['b', 6100, 0, 92, 46], ['s', 6600], ['s', 6646], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000], ['s', 9400], ['s', 9800], ['s', 10200], ['s', 10600]] },
@@ -614,9 +573,6 @@ function parseDefs(defs) {
 }
 for (let i = 0; i < LEVELS.length; i++) LEVELS[i].objects = parseDefs(LEVELS[i].defs);
 
-/* ══════════════════════════════════════════════════════════
-   STATE
-   ══════════════════════════════════════════════════════════ */
 let state = 'menu';
 let attempts = 1;
 let cameraX = 0;
@@ -635,24 +591,17 @@ const player = { x: 0, y: 0, vy: 0, rot: 0, onGround: true, mode: 'cube', spinTa
 const particles = [];
 let levelCoins = 0;
 
-// Editor State
-let editorMode = false;
 let editorTool = 'spike';
 let customLevel = { name: 'CUSTOM', diff: 'CUSTOM', theme: 'purple', length: 5000, bpm: 120, defs: [] };
 let isDragging = false;
 let lastMouseX = 0;
 let dragStartCamX = 0;
 
-/* ══════════════════════════════════════════════════════════
-   SAVE DATA
-   ══════════════════════════════════════════════════════════ */
+/* SAVE DATA */
 function clampInt(v, lo, hi) { v = v | 0; return v < lo ? lo : v > hi ? hi : v; }
 
 let settings = { music: true, sfx: true };
-try {
-  const s = JSON.parse(localStorage.getItem('cubedash_settings'));
-  if (s) settings = { ...settings, ...s };
-} catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('cubedash_settings')); if (s) settings = { ...settings, ...s }; } catch (e) {}
 function saveSettings() { try { localStorage.setItem('cubedash_settings', JSON.stringify(settings)); } catch (e) {} }
 
 let totalCoins = 0;
@@ -664,10 +613,7 @@ try { selectedSkin = parseInt(localStorage.getItem('cubedash_skin') || '0', 10) 
 function saveSkin() { try { localStorage.setItem('cubedash_skin', String(selectedSkin)); } catch (e) {} }
 
 let unlockedSkins = [0];
-try {
-  const us = JSON.parse(localStorage.getItem('cubedash_unlocked_skins'));
-  if (Array.isArray(us) && us.includes(0)) unlockedSkins = us;
-} catch (e) { unlockedSkins = [0]; }
+try { const us = JSON.parse(localStorage.getItem('cubedash_unlocked_skins')); if (Array.isArray(us) && us.includes(0)) unlockedSkins = us; } catch (e) { unlockedSkins = [0]; }
 function saveUnlockedSkins() { try { localStorage.setItem('cubedash_unlocked_skins', JSON.stringify(unlockedSkins)); } catch (e) {} }
 
 let unlocked = 0;
@@ -694,18 +640,12 @@ function updateBestLine() {
   document.getElementById('coinLine').textContent = 'COINS: ' + totalCoins;
 }
 
-// Load Custom Level
 try {
   const saved = localStorage.getItem('cubedash_custom_level');
-  if (saved) {
-    customLevel = JSON.parse(saved);
-    customLevel.name = 'CUSTOM';
-  }
+  if (saved) { customLevel = JSON.parse(saved); customLevel.name = 'CUSTOM'; }
 } catch(e) {}
 
-/* ══════════════════════════════════════════════════════════
-   AUDIO ENGINE
-   ══════════════════════════════════════════════════════════ */
+/* AUDIO */
 let actx = null;
 function initAudio() {
   if (!actx) {
@@ -782,9 +722,7 @@ function scheduleNote(beatNumber, time) {
   }
 }
 
-/* ══════════════════════════════════════════════════════════
-   HELPERS
-   ══════════════════════════════════════════════════════════ */
+/* HELPERS */
 function rr(c, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
   c.beginPath(); c.moveTo(x + r, y);
@@ -798,9 +736,61 @@ function spawnParticles(wx, wy, count, color, speed, life) {
   }
 }
 
-/* ══════════════════════════════════════════════════════════
-   SCREEN / STATE MANAGER
-   ══════════════════════════════════════════════════════════ */
+/* SHAPE + FACE HELPERS */
+function drawShape(shape, size) {
+  ctx.beginPath();
+  if (shape === 'square') {
+    rr(ctx, -size/2, -size/2, size, size, 6);
+  } else if (shape === 'circle') {
+    ctx.arc(0, 0, size/2, 0, Math.PI * 2);
+  } else if (shape === 'triangle') {
+    ctx.moveTo(0, -size/2); ctx.lineTo(size/2, size/2); ctx.lineTo(-size/2, size/2); ctx.closePath();
+  } else if (shape === 'diamond') {
+    ctx.moveTo(0, -size/2); ctx.lineTo(size/2, 0); ctx.lineTo(0, size/2); ctx.lineTo(-size/2, 0); ctx.closePath();
+  } else if (shape === 'hexagon') {
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 3 * i - Math.PI / 2;
+      const x = Math.cos(a) * size/2, y = Math.sin(a) * size/2;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  } else if (shape === 'star') {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI / 5 * i - Math.PI / 2;
+      const r = i % 2 === 0 ? size/2 : size/4;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+}
+
+function drawFace(shape, color) {
+  ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round';
+  if (shape === 'triangle') {
+    rr(ctx, -8, -2, 6, 10, 2); ctx.fill();
+    rr(ctx, 2, -2, 6, 10, 2); ctx.fill();
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-8, 10); ctx.quadraticCurveTo(0, 20, 8, 10); ctx.stroke();
+  } else if (shape === 'diamond') {
+    rr(ctx, -7, -5, 6, 10, 2); ctx.fill();
+    rr(ctx, 1, -5, 6, 10, 2); ctx.fill();
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-6, 5); ctx.quadraticCurveTo(0, 13, 6, 5); ctx.stroke();
+  } else if (shape === 'hexagon') {
+    rr(ctx, -9, -6, 7, 12, 2); ctx.fill();
+    rr(ctx, 2, -6, 7, 12, 2); ctx.fill();
+    ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-9, 8); ctx.quadraticCurveTo(0, 17, 9, 8); ctx.stroke();
+  } else if (shape === 'star') {
+    rr(ctx, -6, -4, 5, 8, 2); ctx.fill();
+    rr(ctx, 1, -4, 5, 8, 2); ctx.fill();
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-6, 5); ctx.quadraticCurveTo(0, 11, 6, 5); ctx.stroke();
+  } else {
+    rr(ctx, -13, -13, 8, 16, 4); ctx.fill();
+    rr(ctx, 5, -13, 8, 16, 4); ctx.fill();
+    ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(-16, 8); ctx.quadraticCurveTo(0, 26, 16, 8); ctx.stroke();
+  }
+}
+
+/* SCREEN */
 const overlay  = document.getElementById('overlay');
 const pauseBtn = document.getElementById('pauseBtn');
 const editorUI = document.getElementById('editorUI');
@@ -813,9 +803,7 @@ function setState(s) {
 function showScreen(name) { currentScreen = name; overlay.dataset.screen = name; overlay.classList.add('show'); }
 function hideOverlay() { overlay.classList.remove('show'); }
 
-/* ══════════════════════════════════════════════════════════
-   LEVEL LOADING / FLOW
-   ══════════════════════════════════════════════════════════ */
+/* LEVEL LOADING */
 let lastT = performance.now(); let acc = 0;
 function syncClock() { lastT = performance.now(); acc = 0; }
 
@@ -848,13 +836,8 @@ function startLevel(i) {
     i = clampInt(i, 0, LEVELS.length - 1);
     if (i > unlocked) return;
   }
-  loadLevel(i); 
-  hideOverlay(); 
-  attempts = 1; 
-  resetPlayer(); 
-  setState('playing'); 
-  syncClock(); 
-  startMusic();
+  loadLevel(i); hideOverlay(); attempts = 1; resetPlayer();
+  setState('playing'); syncClock(); startMusic();
   beep(660, 0.09, 'square', 0.05, 990);
 }
 
@@ -884,7 +867,7 @@ function die() {
 }
 function win() {
   if (state !== 'playing') return;
-  setState('won'); stopMusic(); 
+  setState('won'); stopMusic();
   if (currentLevel !== -1) saveBest(currentLevel, 100);
   totalCoins += levelCoins; saveCoins();
   const hasNext = currentLevel + 1 < LEVELS.length && currentLevel !== -1;
@@ -910,9 +893,7 @@ function jump(vel = JUMP_V) {
   beep(520 + Math.random() * 40, 0.07, 'square', 0.035, 820);
 }
 
-/* ══════════════════════════════════════════════════════════
-   PHYSICS
-   ══════════════════════════════════════════════════════════ */
+/* PHYSICS */
 function step(dt) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
@@ -948,8 +929,7 @@ function step(dt) {
     if (player.y <= ceilingY) { player.y = ceilingY; player.vy = 0; }
   } else if (player.mode === 'spider') {
     if (!player.onGround) {
-      player.vy += GRAVITY * dt;
-      player.y += player.vy * dt;
+      player.vy += GRAVITY * dt; player.y += player.vy * dt;
       if (player.y + SIZE >= groundY) {
         player.y = groundY - SIZE; player.vy = 0; player.onGround = true; player.rot = 0;
       } else if (player.y <= ceilingY) {
@@ -1046,9 +1026,7 @@ function step(dt) {
   if (player.x >= LEVEL_END) win();
 }
 
-/* ══════════════════════════════════════════════════════════
-   RENDER
-   ══════════════════════════════════════════════════════════ */
+/* RENDER */
 function drawBackground() {
   const g = ctx.createLinearGradient(0, 0, 0, groundY);
   g.addColorStop(0, theme.top); g.addColorStop(0.55, theme.mid); g.addColorStop(1, theme.bot);
@@ -1160,16 +1138,30 @@ function drawFinish() {
   }
 }
 
+/* PLAYER — unique shape per skin, fixed face rendering */
 function drawPlayer() {
   const cx = player.x - cameraX + SIZE / 2; const cy = player.y + SIZE / 2;
   const skin = SKINS[selectedSkin] || SKINS[0];
-  
+  const shape = skin.shape;
+
   let pCol, sCol, gCol;
-  if (skin.isRgb) {
-    const hue = (performance.now() * 0.1) % 360;
-    pCol = `hsl(${hue}, 100%, 50%)`;
+  const t = performance.now();
+  if (skin.rgb === 'rainbow') {
+    const hue = (t * 0.15) % 360;
+    pCol = `hsl(${hue}, 100%, 55%)`;
     sCol = `hsl(${(hue + 180) % 360}, 100%, 50%)`;
-    gCol = `hsla(${hue}, 100%, 50%, 0.8)`;
+    gCol = `hsla(${hue}, 100%, 50%, 0.85)`;
+  } else if (skin.rgb === 'prism') {
+    const hue = (t * 0.06) % 360;
+    pCol = `hsl(${hue}, 90%, 60%)`;
+    sCol = `hsl(${(hue + 40) % 360}, 100%, 85%)`;
+    gCol = `hsla(${hue}, 100%, 60%, 0.85)`;
+  } else if (skin.rgb === 'glitch') {
+    const step = Math.floor(t / 90);
+    const hue = (step * 72) % 360;
+    pCol = `hsl(${hue}, 100%, 50%)`;
+    sCol = `hsl(${(hue + 180) % 360}, 100%, 60%)`;
+    gCol = `hsla(${hue}, 100%, 50%, 0.85)`;
   } else {
     const colors = skin.c[player.mode] || skin.c.cube;
     pCol = colors.p; sCol = colors.s; gCol = colors.g;
@@ -1183,100 +1175,119 @@ function drawPlayer() {
   }
 
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(player.rot);
-  const pulse = 20 + Math.sin(performance.now() * 0.008) * 6;
+  const pulse = 20 + Math.sin(t * 0.008) * 6;
   ctx.shadowColor = gCol; ctx.shadowBlur = pulse;
 
   if (player.mode === 'cube') {
     ctx.fillStyle = pCol;
-    if (skin.shape === 'circle') {
-      ctx.beginPath(); ctx.arc(0, 0, SIZE/2, 0, Math.PI * 2); ctx.fill();
-    } else if (skin.shape === 'triangle') {
-      ctx.beginPath(); ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, SIZE/2); ctx.lineTo(-SIZE/2, SIZE/2); ctx.closePath(); ctx.fill();
-    } else if (skin.shape === 'diamond') {
-      ctx.beginPath(); ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/2); ctx.lineTo(-SIZE/2, 0); ctx.closePath(); ctx.fill();
-    } else {
-      rr(ctx, -SIZE / 2, -SIZE / 2, SIZE, SIZE, 6); ctx.fill();
-    }
-    
+    drawShape(shape, SIZE); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.strokeStyle = sCol; ctx.lineWidth = 4;
-    if (skin.shape === 'circle') {
-      ctx.beginPath(); ctx.arc(0, 0, SIZE/2 - 2, 0, Math.PI * 2); ctx.stroke();
-    } else if (skin.shape === 'triangle') {
-      ctx.beginPath(); ctx.moveTo(0, -SIZE/2 + 3); ctx.lineTo(SIZE/2 - 3, SIZE/2 - 3); ctx.lineTo(-SIZE/2 + 3, SIZE/2 - 3); ctx.closePath(); ctx.stroke();
-    } else if (skin.shape === 'diamond') {
-      ctx.beginPath(); ctx.moveTo(0, -SIZE/2 + 3); ctx.lineTo(SIZE/2 - 3, 0); ctx.lineTo(0, SIZE/2 - 3); ctx.lineTo(-SIZE/2 + 3, 0); ctx.closePath(); ctx.stroke();
-    } else {
-      rr(ctx, -SIZE / 2 + 2, -SIZE / 2 + 2, SIZE - 4, SIZE - 4, 4); ctx.stroke();
-    }
+    drawShape(shape, SIZE - 4); ctx.stroke();
+    drawFace(shape, sCol);
 
-    ctx.fillStyle = sCol;
-    rr(ctx, -13, -13, 8, 16, 4); ctx.fill(); rr(ctx, 5, -13, 8, 16, 4); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-16, 8); ctx.quadraticCurveTo(0, 26, 16, 8); ctx.strokeStyle = sCol; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.stroke();
-  
   } else if (player.mode === 'ship') {
     ctx.fillStyle = pCol;
-    if (skin.shape === 'triangle') {
-      ctx.beginPath(); ctx.moveTo(SIZE/2, 0); ctx.lineTo(-SIZE/2, -SIZE/3); ctx.lineTo(-SIZE/2, SIZE/3); ctx.closePath(); ctx.fill();
-    } else {
+    if (shape === 'square') {
       ctx.beginPath(); ctx.moveTo(-SIZE/2 + 6, -SIZE/4); ctx.lineTo(SIZE/2, 0); ctx.lineTo(-SIZE/2 + 6, SIZE/4); ctx.closePath(); ctx.fill();
+    } else if (shape === 'circle') {
+      ctx.beginPath(); ctx.ellipse(0, 0, SIZE/2, SIZE/3, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (shape === 'triangle') {
+      ctx.beginPath(); ctx.moveTo(SIZE/2, 0); ctx.lineTo(-SIZE/2, -SIZE/3); ctx.lineTo(-SIZE/2, SIZE/3); ctx.closePath(); ctx.fill();
+    } else if (shape === 'diamond') {
+      ctx.beginPath(); ctx.moveTo(SIZE/2, 0); ctx.lineTo(0, -SIZE/3); ctx.lineTo(-SIZE/2 + 4, 0); ctx.lineTo(0, SIZE/3); ctx.closePath(); ctx.fill();
+    } else if (shape === 'hexagon') {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 3 * i - Math.PI / 6;
+        const rx = Math.cos(a) * SIZE/2;
+        const ry = Math.sin(a) * SIZE/3;
+        if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (shape === 'star') {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 5 * i;
+        const r = i % 2 === 0 ? SIZE/2 : SIZE/4;
+        const rx = Math.cos(a) * r;
+        const ry = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath(); ctx.fill();
     }
-    ctx.shadowBlur = 0; ctx.strokeStyle = sCol; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = sCol; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
     
-    ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(-2, 0, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(-2, -2, 3, 0, Math.PI * 2); ctx.fill();
+    
     if (held) {
       ctx.fillStyle = 'rgba(255, 200, 0, 0.9)'; ctx.beginPath();
-      ctx.moveTo(-SIZE/2 + 4, -8); ctx.lineTo(-SIZE/2 - 15 - Math.random()*10, 0); ctx.lineTo(-SIZE/2 + 4, 8); ctx.closePath(); ctx.fill();
+      ctx.moveTo(-SIZE/2 + 4, -6);
+      ctx.lineTo(-SIZE/2 - 12 - Math.random()*8, 0);
+      ctx.lineTo(-SIZE/2 + 4, 6);
+      ctx.closePath(); ctx.fill();
     }
   } else if (player.mode === 'ufo') {
     ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(0, -SIZE/4, SIZE/3, Math.PI, 0); ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
     
     ctx.fillStyle = pCol;
-    if (skin.shape === 'triangle') {
-      ctx.beginPath(); ctx.moveTo(0, -SIZE/4); ctx.lineTo(SIZE/2, SIZE/4); ctx.lineTo(-SIZE/2, SIZE/4); ctx.closePath(); ctx.fill();
-    } else if (skin.shape === 'diamond') {
-      ctx.beginPath(); ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/2); ctx.lineTo(-SIZE/2, 0); ctx.closePath(); ctx.fill();
+    if (shape === 'triangle') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/6); ctx.lineTo(SIZE/2, SIZE/4); ctx.lineTo(-SIZE/2, SIZE/4); ctx.closePath(); ctx.fill();
+    } else if (shape === 'diamond') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/3); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/3); ctx.lineTo(-SIZE/2, 0); ctx.closePath(); ctx.fill();
+    } else if (shape === 'hexagon') {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 3 * i - Math.PI / 6;
+        const rx = Math.cos(a) * SIZE/2;
+        const ry = Math.sin(a) * SIZE/4;
+        if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (shape === 'star') {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 5 * i;
+        const r = i % 2 === 0 ? SIZE/2 : SIZE/4;
+        const rx = Math.cos(a) * r;
+        const ry = Math.sin(a) * r * 0.7;
+        if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath(); ctx.fill();
     } else {
       ctx.beginPath(); ctx.ellipse(0, 2, SIZE/2, SIZE/4, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-    if (skin.shape !== 'triangle' && skin.shape !== 'diamond') {
-      ctx.beginPath(); ctx.ellipse(0, 2, SIZE/2, SIZE/4, 0, 0, Math.PI * 2); ctx.stroke();
-    }
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
+    
     if (held) {
-      ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(0, SIZE/4 + 5, 8 + Math.random()*4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(0, SIZE/4 + 5, 6 + Math.random()*3, 0, Math.PI * 2); ctx.fill();
     }
   } else if (player.mode === 'spider') {
     ctx.fillStyle = pCol;
-    ctx.beginPath();
-    if (skin.shape === 'circle') {
-      ctx.arc(0, 0, SIZE/2, 0, Math.PI * 2);
-    } else if (skin.shape === 'triangle') {
-      ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, SIZE/2); ctx.lineTo(-SIZE/2, SIZE/2);
-    } else if (skin.shape === 'square') {
-      ctx.rect(-SIZE/2, -SIZE/2, SIZE, SIZE);
-    } else {
-      ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/2); ctx.lineTo(-SIZE/2, 0);
-    }
-    ctx.closePath(); ctx.fill();
+    drawShape(shape, SIZE * 0.85); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = sCol; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = sCol; ctx.lineWidth = 3;
+    drawShape(shape, SIZE * 0.85 - 3); ctx.stroke();
     
     ctx.strokeStyle = sCol; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-10, -10); ctx.lineTo(-25, -20);
-    ctx.moveTo(-15, 0);   ctx.lineTo(-30, 0);
-    ctx.moveTo(-10, 10);  ctx.lineTo(-25, 20);
-    ctx.moveTo(10, -10); ctx.lineTo(25, -20);
-    ctx.moveTo(15, 0);   ctx.lineTo(30, 0);
-    ctx.moveTo(10, 10);  ctx.lineTo(25, 20);
+    ctx.moveTo(-9, -9); ctx.lineTo(-20, -17);
+    ctx.moveTo(-12, 0);  ctx.lineTo(-24, 0);
+    ctx.moveTo(-9, 9);  ctx.lineTo(-20, 17);
+    ctx.moveTo(9, -9);  ctx.lineTo(20, -17);
+    ctx.moveTo(12, 0);  ctx.lineTo(24, 0);
+    ctx.moveTo(9, 9);   ctx.lineTo(20, 17);
     ctx.stroke();
     
     ctx.fillStyle = sCol; 
     ctx.beginPath();
-    ctx.arc(-6, -5, 3, 0, Math.PI * 2); ctx.arc(6, -5, 3, 0, Math.PI * 2);
-    ctx.arc(-6, 5, 3, 0, Math.PI * 2);  ctx.arc(6, 5, 3, 0, Math.PI * 2);
+    ctx.arc(-5, -3, 2.5, 0, Math.PI * 2);
+    ctx.arc(5, -3, 2.5, 0, Math.PI * 2);
+    ctx.arc(-5, 3, 2.5, 0, Math.PI * 2);
+    ctx.arc(5, 3, 2.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -1391,11 +1402,24 @@ function render() {
     const skin = SKINS[selectedSkin] || SKINS[0];
     ctx.save();
     ctx.translate(-cameraX + SIZE/2, groundY - SIZE/2);
-    ctx.shadowColor = skin.isRgb ? '#fff' : skin.c.cube.g; ctx.shadowBlur = 20;
-    ctx.fillStyle = skin.isRgb ? `hsl(${(performance.now()*0.1)%360}, 100%, 50%)` : skin.c.cube.p; 
-    rr(ctx, -SIZE/2, -SIZE/2, SIZE, SIZE, 6); ctx.fill();
+    ctx.shadowColor = skin.rgb ? `hsl(${(performance.now()*0.15)%360}, 100%, 50%)` : skin.c.cube.g; 
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = skin.rgb ? `hsl(${(performance.now()*0.15)%360}, 100%, 55%)` : skin.c.cube.p;
+    if (skin.shape === 'square') rr(ctx, -SIZE/2, -SIZE/2, SIZE, SIZE, 6);
+    else if (skin.shape === 'circle') ctx.arc(0, 0, SIZE/2, 0, Math.PI * 2);
+    else if (skin.shape === 'triangle') { ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, SIZE/2); ctx.lineTo(-SIZE/2, SIZE/2); ctx.closePath(); }
+    else if (skin.shape === 'diamond') { ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/2); ctx.lineTo(-SIZE/2, 0); ctx.closePath(); }
+    else if (skin.shape === 'hexagon') {
+      for (let i = 0; i < 6; i++) { const a = Math.PI/3*i - Math.PI/2; const x = Math.cos(a)*SIZE/2, y = Math.sin(a)*SIZE/2; if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+      ctx.closePath();
+    } else {
+      for (let i = 0; i < 10; i++) { const a = Math.PI/5*i - Math.PI/2; const r = i%2===0 ? SIZE/2 : SIZE/4; const x = Math.cos(a)*r, y = Math.sin(a)*r; if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+      ctx.closePath();
+    }
+    ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = skin.isRgb ? '#000' : skin.c.cube.s; ctx.lineWidth = 4; rr(ctx, -SIZE/2 + 2, -SIZE/2 + 2, SIZE - 4, SIZE - 4, 4); ctx.stroke();
+    ctx.strokeStyle = skin.rgb ? '#000' : skin.c.cube.s; ctx.lineWidth = 4;
+    ctx.stroke();
     ctx.restore();
 
   } else {
@@ -1407,15 +1431,12 @@ function render() {
   ctx.restore();
 }
 
-/* ══════════════════════════════════════════════════════════
-   EDITOR LOGIC
-   ══════════════════════════════════════════════════════════ */
+/* EDITOR */
 function openEditor() {
   setState('editor');
   hideOverlay();
   cameraX = -DW * 0.2;
   editorTool = 'spike';
-  
   document.querySelectorAll('.tool-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tool === editorTool);
   });
@@ -1423,50 +1444,38 @@ function openEditor() {
 
 function handleEditorClick(e) {
   if (state !== 'editor') return;
-  
   const rect = canvas.getBoundingClientRect();
   const mouseX = (e.clientX - rect.left) / scale;
   const mouseY = (e.clientY - rect.top) / scale;
-  
   const levelX = mouseX + cameraX;
-  const levelY = groundY - mouseY;
-  
   const snapX = Math.round(levelX / 46) * 46;
-  const snapY = Math.round(levelY / 46) * 46;
+  const snapY = Math.round((groundY - mouseY) / 46) * 46;
 
   if (editorTool === 'erase') {
     for (let i = customLevel.defs.length - 1; i >= 0; i--) {
       const d = customLevel.defs[i];
       const objX = d[1];
-      const objY = (d[0] === 's' || d[0] === 'cs' || d[0] === 'b' || d[0] === 'p' || d[0] === 'pad') ? (d[0] === 'cs' ? ceilingY : groundY - (d[2] || 0)) : groundY - d[2];
-      
+      const objY = (d[0] === 'cs') ? ceilingY : groundY - (d[2] || 0);
       let ex = Math.abs(levelX - objX) < 40;
       let ey = Math.abs(mouseY - (groundY - objY)) < 40 || Math.abs(mouseY - objY) < 40;
-      
       if (d[0] === 'b') {
-         ex = levelX > d[1] - 20 && levelX < d[1] + d[3] + 20;
-         ey = mouseY > groundY - d[2] - d[4] - 20 && mouseY < groundY - d[2] + 20;
+         ex = levelX > d[1] - 20 && levelX < d[1] + (d[3] || 46) + 20;
+         ey = mouseY > groundY - (d[2]||0) - (d[4]||46) - 20 && mouseY < groundY - (d[2]||0) + 20;
       } else if (d[0] === 'p') {
-         ex = levelX > d[1] - 20 && levelX < d[1] + 46 + 20;
-         ey = mouseY > ceilingY - 20 && mouseY < groundY + 20;
+         ex = levelX > d[1] - 20 && levelX < d[1] + 66;
+         ey = true;
       } else if (d[0] === 'c') {
-         ex = levelX > d[1] - 20 && levelX < d[1] + 30 + 20;
+         ex = levelX > d[1] - 20 && levelX < d[1] + 50;
          ey = mouseY > groundY - d[2] - 20 && mouseY < groundY - d[2] + 20;
       } else if (d[0] === 'pad') {
-         ex = levelX > d[1] - 20 && levelX < d[1] + 46 + 20;
-         ey = mouseY > groundY - 30 && mouseY < groundY + 20;
+         ex = levelX > d[1] - 20 && levelX < d[1] + 66;
+         ey = mouseY > groundY - 30;
       }
-
-      if (ex && ey) {
-        customLevel.defs.splice(i, 1);
-        break;
-      }
+      if (ex && ey) { customLevel.defs.splice(i, 1); break; }
     }
     return;
   }
-
   if (snapX < 0) return;
-
   let def = null;
   if (editorTool === 'spike') def = ['s', snapX];
   else if (editorTool === 'ceilspike') def = ['cs', snapX];
@@ -1477,7 +1486,6 @@ function handleEditorClick(e) {
   else if (editorTool === 'portal_spider') def = ['p', snapX, 'spider'];
   else if (editorTool === 'portal_cube') def = ['p', snapX, 'cube'];
   else if (editorTool === 'coin') def = ['c', snapX, Math.max(0, snapY)];
-
   if (def) {
     if (def[0] === 's' || def[0] === 'cs' || def[0] === 'p' || def[0] === 'pad') {
       const exists = customLevel.defs.some(d => d[0] === def[0] && d[1] === def[1]);
@@ -1497,10 +1505,7 @@ function saveCustomLevel() {
   } catch(e) {}
 }
 
-function testCustomLevel() {
-  saveCustomLevel();
-  startLevel(-1);
-}
+function testCustomLevel() { saveCustomLevel(); startLevel(-1); }
 
 canvas.addEventListener('mousedown', (e) => {
   if (state !== 'editor') return;
@@ -1532,32 +1537,23 @@ document.querySelectorAll('.tool-btn').forEach(btn => {
 });
 
 document.getElementById('btnEditorDeleteAll').addEventListener('click', () => {
-  if (confirm('Are you sure you want to delete ALL objects in this level?')) {
-    customLevel.defs = [];
-    beep(300, 0.2, 'sawtooth', 0.05, 100);
+  if (confirm('Delete ALL objects in this level?')) {
+    customLevel.defs = []; beep(300, 0.2, 'sawtooth', 0.05, 100);
   }
 });
-
 document.getElementById('btnEditorTest').addEventListener('click', testCustomLevel);
-document.getElementById('btnEditorExit').addEventListener('click', () => {
-  saveCustomLevel();
-  goMenu();
-});
+document.getElementById('btnEditorExit').addEventListener('click', () => { saveCustomLevel(); goMenu(); });
 
 window.addEventListener('keydown', (e) => {
   if (state !== 'editor') return;
-  if (e.code === 'ArrowRight') { cameraX += 200; }
-  if (e.code === 'ArrowLeft') { cameraX -= 200; }
+  if (e.code === 'ArrowRight') cameraX += 200;
+  if (e.code === 'ArrowLeft') cameraX -= 200;
 });
 
-/* ══════════════════════════════════════════════════════════
-   LEVEL SELECT GRID
-   ══════════════════════════════════════════════════════════ */
+/* LEVEL GRID */
 const levelGrid = document.getElementById('levelGrid');
 function renderLevelGrid() {
   levelGrid.innerHTML = '';
-  
-  // Render 30 base levels
   for (let i = 0; i < LEVELS.length; i++) {
     const lv = LEVELS[i]; 
     const isUnlocked = i <= unlocked; 
@@ -1573,8 +1569,6 @@ function renderLevelGrid() {
     if (isUnlocked) card.addEventListener('click', () => startLevel(i));
     levelGrid.appendChild(card);
   }
-
-  // Render Custom level slot (always unlocked)
   const card = document.createElement('button');
   card.className = 'levelCard';
   card.innerHTML = '<span class="lvTop"><span class="lvNum">XX</span><span class="lvBest">—</span></span><span class="lvName">CUSTOM</span><span class="lvDiff" style="color:' + DIFF_COLORS.CUSTOM + '">CUSTOM</span>';
@@ -1583,9 +1577,7 @@ function renderLevelGrid() {
 }
 function openLevels(from) { levelsReturn = from; renderLevelGrid(); showScreen('levels'); initAudio(); beep(600, 0.06, 'square', 0.03, 720); }
 
-/* ══════════════════════════════════════════════════════════
-   SKINS SELECT GRID
-   ══════════════════════════════════════════════════════════ */
+/* SKIN GRID — previews with clip-path shapes */
 const skinGrid = document.getElementById('skinGrid');
 function renderSkinGrid() {
   skinGrid.innerHTML = '';
@@ -1601,10 +1593,20 @@ function renderSkinGrid() {
     const modes = ['cube', 'ship', 'ufo', 'spider'];
     for (let m of modes) {
       const sq = document.createElement('div');
-      sq.className = 'skin-sq ' + m;
-      if (sk.isRgb) {
-        sq.style.background = 'linear-gradient(45deg, #ff0000, #00ff00, #0000ff)';
-        sq.style.borderColor = '#fff';
+      sq.className = 'skin-sq';
+      
+      // Apply shape
+      if (sk.shape === 'circle') sq.style.borderRadius = '50%';
+      else if (sk.shape === 'triangle') sq.style.clipPath = 'polygon(50% 0%, 100% 100%, 0% 100%)';
+      else if (sk.shape === 'diamond') sq.style.clipPath = 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)';
+      else if (sk.shape === 'hexagon') sq.style.clipPath = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
+      else if (sk.shape === 'star') sq.style.clipPath = 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)';
+      else sq.style.borderRadius = '4px';
+      
+      if (sk.rgb) {
+        if (sk.rgb === 'rainbow') sq.style.background = 'linear-gradient(45deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f)';
+        else if (sk.rgb === 'prism') sq.style.background = 'linear-gradient(45deg,#0ff,#f0f,#0ff)';
+        else if (sk.rgb === 'glitch') sq.style.background = 'linear-gradient(90deg,#f00,#0f0,#00f)';
       } else {
         sq.style.backgroundColor = sk.c[m].p;
         sq.style.borderColor = sk.c[m].s;
@@ -1638,9 +1640,7 @@ function renderSkinGrid() {
 }
 function openSkins() { renderSkinGrid(); showScreen('skins'); initAudio(); beep(600, 0.06, 'square', 0.03, 720); }
 
-/* ══════════════════════════════════════════════════════════
-   SETTINGS WIRING
-   ══════════════════════════════════════════════════════════ */
+/* SETTINGS */
 function updateSettingsUI() {
   const btnMusic = document.getElementById('btnToggleMusic');
   const btnSfx = document.getElementById('btnToggleSfx');
@@ -1655,20 +1655,15 @@ document.getElementById('btnToggleSfx').addEventListener('click', () => {
   settings.sfx = !settings.sfx; saveSettings(); updateSettingsUI();
   if (settings.sfx) beep(600, 0.1, 'square', 0.05, 800);
 });
-
 document.getElementById('btnResetProgress').addEventListener('click', () => {
   if (confirm('Are you sure you want to delete ALL progress? This includes levels, coins, and skins.')) {
-    localStorage.clear();
-    location.reload();
+    localStorage.clear(); location.reload();
   }
 });
-
 document.getElementById('btnSettings').addEventListener('click', () => { updateSettingsUI(); showScreen('settings'); });
 document.getElementById('btnSettingsBack').addEventListener('click', () => { goMenu(); });
 
-/* ══════════════════════════════════════════════════════════
-   MENU WIRING
-   ══════════════════════════════════════════════════════════ */
+/* MENU */
 document.getElementById('btnPlay').addEventListener('click', () => startLevel(unlocked));
 document.getElementById('btnLevels').addEventListener('click', () => openLevels('menu'));
 document.getElementById('btnCreate').addEventListener('click', openEditor);
@@ -1692,13 +1687,10 @@ document.getElementById('btnWinMenu').addEventListener('click', goMenu);
 
 pauseBtn.addEventListener('click', () => { if (state === 'playing') pauseGame(); });
 
-/* ══════════════════════════════════════════════════════════
-   INPUT
-   ══════════════════════════════════════════════════════════ */
+/* INPUT */
 function press() {
   initAudio();
   if (state !== 'playing') return;
-  
   if (player.mode === 'ufo' && !held) {
     player.vy = UFO_JUMP_V; beep(600 + Math.random() * 50, 0.08, 'sine', 0.04, 900);
   } else if (player.mode === 'spider' && !held) {
@@ -1750,9 +1742,7 @@ window.addEventListener('blur', () => { release(); if (state === 'playing') paus
 document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); if (state === 'playing') pauseGame(); } });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-/* ══════════════════════════════════════════════════════════
-   MAIN LOOP
-   ══════════════════════════════════════════════════════════ */
+/* MAIN LOOP */
 const FIXED = 1 / 240;
 function loop(now) {
   let dt = (now - lastT) / 1000; lastT = now;
@@ -1764,9 +1754,7 @@ function loop(now) {
   render(); requestAnimationFrame(loop);
 }
 
-/* ══════════════════════════════════════════════════════════
-   BOOT
-   ══════════════════════════════════════════════════════════ */
+/* BOOT */
 resize(); loadLevel(0); resetPlayer(); updateBestLine(); renderLevelGrid(); updateSettingsUI(); renderSkinGrid();
 requestAnimationFrame((t) => { lastT = t; loop(t); });
 
