@@ -252,7 +252,7 @@
     <p class="eyebrow">ONE-BUTTON RUNNER</p>
     <h1>CUBE DASH</h1>
     <p class="sub">Tap. Jump. Survive.</p>
-    <div class="best" id="bestLine">CLEARED 0 / 6</div>
+    <div class="best" id="bestLine">CLEARED 0 / 9</div>
     <button class="btn primary" id="btnPlay">PLAY</button>
     <button class="btn ghost" id="btnLevels">LEVELS</button>
     <button class="btn ghost" id="btnHow">HOW TO PLAY</button>
@@ -273,6 +273,7 @@
       <li><span>SPACE</span> / <span>CLICK</span> / <span>TAP</span> <em>to jump / boost</em></li>
       <li><span>HOLD</span> to jump non-stop or fly up</li>
       <li>Avoid the <b class="red">glowing spikes</b> and blocks</li>
+      <li>Watch out for <b class="red">ceiling spikes</b></li>
       <li>Fly through <b class="orange">orange portals</b> for ship mode</li>
       <li>Fly through <b class="purple">purple portals</b> for UFO mode</li>
       <li>Clear a level to unlock the <b class="cyan">next one</b></li>
@@ -343,15 +344,15 @@ const JUMP_V    = -882;
 const SPEED     = 480;
 const PLAYER_SX = 0.28;
 
-// Ship Tuning
-const SHIP_GRAVITY = 3200;
-const SHIP_THRUST  = -5800;
-const SHIP_MAX_VY  = 950;
+// Ship Tuning (Heavier)
+const SHIP_GRAVITY = 4500;
+const SHIP_THRUST  = -8000;
+const SHIP_MAX_VY  = 1050;
 
-// UFO Tuning
-const UFO_GRAVITY = 4200;
-const UFO_JUMP_V  = -720;
-const UFO_MAX_VY  = 1200;
+// UFO Tuning (Floatier)
+const UFO_GRAVITY = 2200;
+const UFO_JUMP_V  = -620;
+const UFO_MAX_VY  = 900;
 
 /* ══════════════════════════════════════════════════════════
    THEMES
@@ -362,12 +363,14 @@ const THEMES = {
   ember:  { top:'#14040a', mid:'#3a0a1f', bot:'#651228', grid:'rgba(251,113,133,0.18)', glow:'rgba(251,113,133,0.32)', edge:'#fb7185', edge2:'#fecdd3', gA:'#2a0a12', gB:'#0d0307' },
   toxic:  { top:'#03120a', mid:'#0a2c18', bot:'#124a2a', grid:'rgba(74,222,128,0.18)',  glow:'rgba(74,222,128,0.30)',  edge:'#4ade80', edge2:'#bbf7d0', gA:'#082114', gB:'#020a06' },
   sky:    { top:'#040b18', mid:'#0a1e3a', bot:'#14315c', grid:'rgba(96,165,250,0.20)',  glow:'rgba(96,165,250,0.35)',  edge:'#60a5fa', edge2:'#bfdbfe', gA:'#0a1526', gB:'#03060c' },
-  void:   { top:'#0a0010', mid:'#1c002e', bot:'#360059', grid:'rgba(192,132,252,0.20)', glow:'rgba(192,132,252,0.35)', edge:'#c084fc', edge2:'#e9d5ff', gA:'#140026', gB:'#05000a' }
+  void:   { top:'#0a0010', mid:'#1c002e', bot:'#360059', grid:'rgba(192,132,252,0.20)', glow:'rgba(192,132,252,0.35)', edge:'#c084fc', edge2:'#e9d5ff', gA:'#140026', gB:'#05000a' },
+  blood:  { top:'#140000', mid:'#3a0000', bot:'#6b0000', grid:'rgba(239,68,68,0.20)',  glow:'rgba(239,68,68,0.35)',  edge:'#ef4444', edge2:'#fecaca', gA:'#1f0000', gB:'#050000' }
 };
 
 /* ══════════════════════════════════════════════════════════
    LEVEL DEFINITIONS
-   ['s', x]                 → spike
+   ['s', x]                 → ground spike
+   ['cs', x]                → ceiling spike (new!)
    ['b', x, base, w, h]     → block
    ['p', x, mode]           → portal ('ship', 'cube', or 'ufo')
    ══════════════════════════════════════════════════════════ */
@@ -399,10 +402,10 @@ const LEVELS = [
       ['s', 1800],
       ['b', 2250, 0, 92, 46],
       ['s', 2800], ['s', 2846],
-      // Ship section
+      // Ship section with ceiling spikes
       ['p', 3200, 'ship'],
-      ['s', 3500, 46], ['s', 3500, 138],
-      ['s', 3800, 92],
+      ['s', 3500, 46], ['s', 3500, 138], ['cs', 3600],
+      ['s', 3800, 92], ['cs', 3900],
       ['s', 4100, 46], ['s', 4100, 138],
       ['p', 4400, 'cube'],
       // Back to cube
@@ -426,7 +429,7 @@ const LEVELS = [
       // Ship section
       ['p', 2800, 'ship'],
       ['b', 3100, 92, 200, 46],
-      ['s', 3200, 184], ['s', 3300, 46],
+      ['s', 3200, 184], ['s', 3300, 46], ['cs', 3400], ['cs', 3446],
       ['b', 3500, 46, 150, 46],
       ['s', 3800, 138],
       ['p', 4100, 'cube'],
@@ -453,9 +456,9 @@ const LEVELS = [
       ['s', 2600], ['s', 2646], ['s', 2692],
       // Ship section
       ['p', 3100, 'ship'],
-      ['s', 3400, 46], ['s', 3400, 184],
+      ['s', 3400, 46], ['s', 3400, 184], ['cs', 3300],
       ['b', 3700, 92, 100, 46],
-      ['s', 4000, 46], ['s', 4000, 138],
+      ['s', 4000, 46], ['s', 4000, 138], ['cs', 4100],
       ['b', 4300, 46, 100, 46],
       ['s', 4600, 92],
       ['p', 4900, 'cube'],
@@ -476,9 +479,9 @@ const LEVELS = [
       ['s', 800], ['s', 900], ['s', 1000],
       // UFO section
       ['p', 1400, 'ufo'],
-      ['s', 1800, 46], ['s', 1800, 138],
+      ['s', 1800, 46], ['s', 1800, 138], ['cs', 1900],
       ['b', 2200, 46, 100, 46],
-      ['s', 2600, 92],
+      ['s', 2600, 92], ['cs', 2500], ['cs', 2546],
       ['b', 3000, 92, 200, 46],
       ['s', 3200, 184],
       ['p', 3500, 'cube'],
@@ -489,9 +492,9 @@ const LEVELS = [
       ['s', 5600], ['s', 5646], ['s', 5692],
       // Second UFO section
       ['p', 6100, 'ufo'],
-      ['s', 6400, 46], ['s', 6600, 138],
+      ['s', 6400, 46], ['s', 6600, 138], ['cs', 6500],
       ['b', 6900, 46, 150, 46],
-      ['s', 7200, 92],
+      ['s', 7200, 92], ['cs', 7100],
       ['p', 7500, 'cube'],
       ['s', 7800]
     ]
@@ -505,9 +508,9 @@ const LEVELS = [
       ['s', 800], ['s', 846],
       // Ship -> UFO -> Cube combo
       ['p', 1300, 'ship'],
-      ['s', 1600, 46], ['s', 1800, 138],
+      ['s', 1600, 46], ['s', 1800, 138], ['cs', 1700],
       ['p', 2100, 'ufo'],
-      ['s', 2400, 92], ['s', 2600, 184],
+      ['s', 2400, 92], ['s', 2600, 184], ['cs', 2500],
       ['b', 2900, 46, 100, 46],
       ['p', 3200, 'cube'],
       // Cube run
@@ -516,18 +519,121 @@ const LEVELS = [
       ['s', 4700], ['s', 4746], ['s', 4792],
       // Final UFO gauntlet
       ['p', 5200, 'ufo'],
-      ['s', 5500, 46], ['s', 5500, 138],
+      ['s', 5500, 46], ['s', 5500, 138], ['cs', 5600],
       ['s', 5800, 92],
       ['b', 6100, 46, 200, 46],
-      ['s', 6400, 138],
+      ['s', 6400, 138], ['cs', 6300],
       ['s', 6700, 46], ['s', 6700, 184],
       ['b', 7000, 92, 100, 46],
-      ['s', 7300, 46],
+      ['s', 7300, 46], ['cs', 7200],
       ['p', 7600, 'cube'],
       // Victory lap
       ['s', 8100], ['s', 8146],
       ['b', 8600, 0, 138, 46],
       ['s', 8900]
+    ]
+  },
+  {
+    name: 'GRAVITY',
+    diff: 'HARD',
+    theme: 'blood',
+    length: 8500,
+    defs: [
+      ['s', 800], ['s', 850], ['s', 900],
+      // Heavy ship section
+      ['p', 1200, 'ship'],
+      ['cs', 1500], ['s', 1600, 46],
+      ['cs', 1800], ['s', 1900, 92],
+      ['cs', 2100], ['cs', 2146], ['s', 2200, 138],
+      ['p', 2500, 'cube'],
+      // Cube run
+      ['b', 2900, 0, 92, 46],
+      ['s', 3400], ['s', 3446],
+      // Floaty UFO section
+      ['p', 3800, 'ufo'],
+      ['s', 4100, 46], ['cs', 4200],
+      ['s', 4400, 92],
+      ['cs', 4600], ['cs', 4646],
+      ['s', 4800, 138],
+      ['p', 5100, 'cube'],
+      // Final run
+      ['s', 5500], ['s', 5546], ['s', 5592],
+      ['b', 6000, 0, 138, 46],
+      ['s', 6500], ['s', 6546],
+      ['s', 7000], ['s', 7046], ['s', 7092],
+      ['b', 7600, 0, 92, 46],
+      ['s', 8100]
+    ]
+  },
+  {
+    name: 'RUSH',
+    diff: 'INSANE',
+    theme: 'ember',
+    length: 7500,
+    defs: [
+      ['s', 700], ['s', 746], ['s', 792],
+      ['s', 1200], ['s', 1246],
+      // Fast UFO section
+      ['p', 1600, 'ufo'],
+      ['s', 1900, 46], ['cs', 2000], ['s', 2100, 138],
+      ['cs', 2300], ['s', 2400, 92],
+      ['cs', 2600], ['cs', 2646], ['s', 2700, 46],
+      ['p', 3000, 'cube'],
+      // Cube run
+      ['s', 3400], ['s', 3446], ['s', 3492],
+      ['b', 3900, 0, 92, 46],
+      ['s', 4400], ['s', 4446],
+      // Ship section
+      ['p', 4800, 'ship'],
+      ['cs', 5100], ['s', 5200, 46],
+      ['cs', 5400], ['s', 5500, 138],
+      ['cs', 5700], ['s', 5800, 92],
+      ['p', 6100, 'cube'],
+      // Final sprint
+      ['s', 6500], ['s', 6546],
+      ['s', 6900], ['s', 6946], ['s', 6992],
+      ['b', 7300, 0, 138, 46]
+    ]
+  },
+  {
+    name: 'FINAL CHAOS',
+    diff: 'INSANE',
+    theme: 'void',
+    length: 10000,
+    defs: [
+      ['s', 800], ['s', 846],
+      // Chaos 1: Ship
+      ['p', 1200, 'ship'],
+      ['cs', 1500], ['s', 1600, 46],
+      ['cs', 1800], ['s', 1900, 92],
+      ['cs', 2100], ['cs', 2146], ['s', 2200, 138],
+      // Chaos 2: UFO
+      ['p', 2500, 'ufo'],
+      ['s', 2800, 46], ['cs', 2900],
+      ['s', 3100, 92],
+      ['cs', 3300], ['cs', 3346],
+      ['s', 3500, 138],
+      // Chaos 3: Cube
+      ['p', 3800, 'cube'],
+      ['b', 4200, 0, 92, 46],
+      ['s', 4700], ['s', 4746],
+      ['s', 5100], ['s', 5146], ['s', 5192],
+      // Chaos 4: Ship
+      ['p', 5500, 'ship'],
+      ['cs', 5800], ['s', 5900, 46],
+      ['cs', 6100], ['s', 6200, 138],
+      ['cs', 6400], ['s', 6500, 92],
+      // Chaos 5: UFO
+      ['p', 6800, 'ufo'],
+      ['s', 7100, 46], ['cs', 7200],
+      ['s', 7400, 92], ['cs', 7500],
+      ['s', 7700, 138], ['cs', 7800],
+      // Final Cube
+      ['p', 8100, 'cube'],
+      ['s', 8500], ['s', 8546],
+      ['b', 8900, 0, 138, 46],
+      ['s', 9400], ['s', 9446], ['s', 9492],
+      ['s', 9800]
     ]
   }
 ];
@@ -540,6 +646,8 @@ function parseDefs(defs) {
     const d = defs[i];
     if (d[0] === 's') {
       out.push({ t:'spike', x:d[1], y:d[2] || 0, w:46, h:46 });
+    } else if (d[0] === 'cs') {
+      out.push({ t:'ceilspike', x:d[1], y:0, w:46, h:46 });
     } else if (d[0] === 'b') {
       out.push({ t:'block', x:d[1], y:d[2] || 0, w:d[3] || 46, h:d[4] || 46 });
     } else if (d[0] === 'p') {
@@ -793,7 +901,6 @@ function jump() {
   player.vy = JUMP_V;
   player.onGround = false;
   
-  // Random 90 or 180 degree spin in a random direction
   const dir = Math.random() > 0.5 ? 1 : -1;
   const amount = Math.random() > 0.5 ? Math.PI / 2 : Math.PI;
   player.spinTarget = player.rot + dir * amount;
@@ -842,7 +949,7 @@ function step(dt) {
     const targetRot = (player.vy / SHIP_MAX_VY) * (Math.PI / 4);
     player.rot += (targetRot - player.rot) * Math.min(1, dt * 10);
 
-    // Ceiling & Floor — don't die, just slide
+    // Ceiling & Floor — slide
     if (player.y + SIZE >= groundY) {
       player.y = groundY - SIZE;
       player.vy = 0;
@@ -854,7 +961,6 @@ function step(dt) {
 
   // ── UFO Mode Physics ──
   } else if (player.mode === 'ufo') {
-    // Gravity always pulls down
     player.vy += UFO_GRAVITY * dt;
     player.vy = Math.max(-UFO_MAX_VY, Math.min(UFO_MAX_VY, player.vy));
     player.y += player.vy * dt;
@@ -863,7 +969,7 @@ function step(dt) {
     const targetRot = (player.vy / UFO_MAX_VY) * (Math.PI / 4);
     player.rot += (targetRot - player.rot) * Math.min(1, dt * 10);
 
-    // Ceiling & Floor — don't die, just slide
+    // Ceiling & Floor — slide
     if (player.y + SIZE >= groundY) {
       player.y = groundY - SIZE;
       player.vy = 0;
@@ -916,8 +1022,9 @@ function step(dt) {
     
     // Basic horizontal bounding box check
     const rx = o.x;
-    const ry = (o.t === 'portal') ? groundY - o.h - 10 : groundY - o.y - o.h;
     if (player.x + SIZE <= rx || player.x >= rx + o.w) continue;
+
+    const ry = (o.t === 'portal') ? groundY - o.h - 10 : groundY - o.y - o.h;
 
     // Portals — automatic horizontal trigger
     if (o.t === 'portal') {
@@ -961,13 +1068,27 @@ function step(dt) {
         if (phx < sx + sw && phx + phw > sx && phy < sy + sh && phy + phh > sy) {
           die(); return;
         }
+      } else if (o.t === 'ceilspike') {
+        const phx = player.x + 7,  phy = player.y + 7;
+        const phw = SIZE - 14,     phh = SIZE - 14;
+        const sx = o.x + 11;
+        const sy = ceilingY;
+        const sw = o.w - 22;
+        const sh = o.h - 15;
+        if (phx < sx + sw && phx + phw > sx && phy < sy + sh && phy + phh > sy) {
+          die(); return;
+        }
       }
     } 
     // Ship / UFO Mode: Any contact with block or spike is death
     else {
-      if (o.t === 'block' || o.t === 'spike') {
+      if (o.t === 'block' || o.t === 'spike' || o.t === 'ceilspike') {
+        // Simplified AABB for ship/ufo to make it fair but challenging
+        let oy = ry;
+        if (o.t === 'ceilspike') oy = ceilingY;
+        
         if (player.x + SIZE - 10 > rx && player.x + 10 < rx + o.w &&
-            player.y + SIZE - 10 > ry && player.y + 10 < ry + o.h) {
+            player.y + SIZE - 10 > oy && player.y + 10 < oy + o.h) {
           die(); return;
         }
       }
@@ -1093,12 +1214,42 @@ function drawObjects() {
       ctx.fill();
       ctx.restore();
 
-      // Small white shine
+      // Shine
       ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
       ctx.beginPath();
       ctx.moveTo(bx + 8, byBottom - 4);
       ctx.lineTo(cx, byTop + 12);
       ctx.lineTo(cx - 4, byBottom - 4);
+      ctx.closePath();
+      ctx.fill();
+
+    } else if (o.t === 'ceilspike') {
+      const cx = bx + o.w / 2;
+      const cyTop = ceilingY;
+      const cyBottom = ceilingY + o.h;
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 30, 30, 0.9)';
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.moveTo(bx, cyTop);
+      ctx.lineTo(bx + o.w, cyTop);
+      ctx.lineTo(cx, cyBottom);
+      ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.fillStyle = '#ed1c24';
+      ctx.fill();
+      ctx.restore();
+
+      // Shine
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.beginPath();
+      ctx.moveTo(bx + 4, cyTop + 4);
+      ctx.lineTo(bx + 12, cyTop + 4);
+      ctx.lineTo(cx, cyBottom - 10);
       ctx.closePath();
       ctx.fill();
 
