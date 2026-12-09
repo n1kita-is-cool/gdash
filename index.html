@@ -32,7 +32,7 @@
   #pauseBtn:hover { background: rgba(34,211,238,.2); box-shadow: inset 0 0 0 2px rgba(34,211,238,.8); }
   #pauseBtn:active { transform: scale(.94); }
 
-  /* ══════════ EDITOR TOOLBAR ══════════ */
+  /* ══════════ EDITOR UI ══════════ */
   #editorUI {
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
     pointer-events: none; z-index: 8; display: none;
@@ -41,12 +41,12 @@
   #editorUI.show { display: flex; }
   .toolbar-top {
     display: flex; gap: 8px; padding: 14px;
-    background: linear-gradient(180deg, rgba(10,5,24,0.9) 0%, rgba(10,5,24,0) 100%);
-    pointer-events: auto; overflow-x: auto; align-items: center;
+    background: linear-gradient(180deg, rgba(10,5,24,0.95) 0%, rgba(10,5,24,0) 100%);
+    pointer-events: auto; overflow-x: auto; align-items: center; flex-wrap: wrap;
   }
   .toolbar-bottom {
-    display: flex; gap: 12px; padding: 14px; justify-content: center;
-    background: linear-gradient(0deg, rgba(10,5,24,0.9) 0%, rgba(10,5,24,0) 100%);
+    display: flex; gap: 12px; padding: 14px; justify-content: center; flex-wrap: wrap;
+    background: linear-gradient(0deg, rgba(10,5,24,0.95) 0%, rgba(10,5,24,0) 100%);
     pointer-events: auto;
   }
   .tool-btn {
@@ -66,6 +66,7 @@
   }
   .action-btn.test { background: #22d3ee; color: #041016; box-shadow: 0 0 15px rgba(34,211,238,0.6); }
   .action-btn.exit { background: #fb7185; color: #fff; box-shadow: 0 0 15px rgba(251,113,133,0.6); }
+  .action-btn.delete { background: #ef4444; color: #fff; box-shadow: 0 0 15px rgba(239,68,68,0.6); }
   .action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
 
   /* ══════════ OVERLAY / MENUS ══════════ */
@@ -199,6 +200,7 @@
   .cyan   { color: #22d3ee; }
   .orange { color: #ff7b00; }
   .yellow { color: #fbbf24; }
+  .green  { color: #4ade80; }
 
   /* ══════════ LEVEL GRID ══════════ */
   .levelGrid, .skinGrid {
@@ -206,6 +208,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
     margin: 0 0 22px;
+    max-height: 45vh; overflow-y: auto; padding: 4px;
   }
   .levelCard, .skinCard {
     display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
@@ -277,6 +280,13 @@
   }
   .btn.ghost:hover { background: rgba(34,211,238,.12); box-shadow: inset 0 0 0 2px rgba(34,211,238,.7); }
 
+  .btn.danger {
+    color: #fff;
+    background: rgba(239,68,68,0.15);
+    box-shadow: inset 0 0 0 2px rgba(239,68,68,0.5);
+  }
+  .btn.danger:hover { background: rgba(239,68,68,0.25); box-shadow: inset 0 0 0 2px rgba(239,68,68,0.8); }
+
   .btn.buy {
     padding: 8px 0; font-size: 12px; letter-spacing: 2px;
     color: #041016; background: #fbbf24;
@@ -333,6 +343,7 @@
     <button class="tool-btn active" data-tool="spike">Spike</button>
     <button class="tool-btn" data-tool="ceilspike">Ceil Spike</button>
     <button class="tool-btn" data-tool="block">Block</button>
+    <button class="tool-btn" data-tool="pad">Jump Pad</button>
     <button class="tool-btn" data-tool="portal_ship">Ship</button>
     <button class="tool-btn" data-tool="portal_ufo">UFO</button>
     <button class="tool-btn" data-tool="portal_spider">Spider</button>
@@ -341,6 +352,7 @@
     <button class="tool-btn" data-tool="erase">Eraser</button>
   </div>
   <div class="toolbar-bottom">
+    <button class="action-btn delete" id="btnEditorDeleteAll">DELETE ALL</button>
     <button class="action-btn exit" id="btnEditorExit">EXIT</button>
     <button class="action-btn test" id="btnEditorTest">TEST PLAY</button>
   </div>
@@ -355,7 +367,7 @@
     <h1>CUBE DASH</h1>
     <p class="sub">Tap. Jump. Survive.</p>
     <div class="stats-box">
-      <div class="stat-badge" id="bestLine">CLEARED 0 / 29</div>
+      <div class="stat-badge" id="bestLine">CLEARED 0 / 30</div>
       <div class="stat-badge coin" id="coinLine">COINS: 0</div>
     </div>
     <button class="btn primary" id="btnPlay">PLAY</button>
@@ -394,6 +406,7 @@
       <li><b class="orange">Ship:</b> Hold to fly up, release to fall</li>
       <li><b class="purple">UFO:</b> Tap to flap upwards</li>
       <li><b class="cyan">Spider:</b> Tap to teleport to the opposite surface</li>
+      <li><b class="green">Jump Pads:</b> Step on these for a double jump!</li>
       <li>Avoid spikes and blocks. Collect <b class="yellow">coins</b>!</li>
     </ul>
     <button class="btn ghost" id="btnBack">BACK</button>
@@ -413,7 +426,8 @@
       <button class="toggle-btn on" id="btnToggleSfx">ON</button>
     </div>
 
-    <button class="btn ghost" id="btnSettingsBack" style="margin-top: 20px;">BACK</button>
+    <button class="btn danger" id="btnResetProgress" style="margin-top: 30px;">RESET ALL PROGRESS</button>
+    <button class="btn ghost" id="btnSettingsBack" style="margin-top: 10px;">BACK</button>
   </div>
 
   <!-- PAUSE -->
@@ -505,85 +519,82 @@ const THEMES = {
 };
 
 /* ══════════════════════════════════════════════════════════
-   SKINS
+   SKINS (Added Shapes and RGB)
    ══════════════════════════════════════════════════════════ */
 const SKINS = [
-  { id: 0, name: 'CYBER', price: 0, c: {
+  { id: 0, name: 'CYBER', price: 0, isRgb: false, shape: 'square', c: {
       cube:   { p: '#00ffff', s: '#000000', g: 'rgba(0,255,255,1)' },
       ship:   { p: '#00ffff', s: '#000000', g: 'rgba(0,255,255,1)' },
       ufo:    { p: '#222222', s: '#00ffff', g: 'rgba(0,255,255,1)' },
       spider: { p: '#00ffff', s: '#222222', g: 'rgba(0,255,255,1)' }
     }
   },
-  { id: 1, name: 'ALIEN', price: 10, c: {
+  { id: 1, name: 'ALIEN', price: 10, isRgb: false, shape: 'circle', c: {
       cube:   { p: '#39ff14', s: '#003300', g: 'rgba(57,255,20,1)' },
       ship:   { p: '#39ff14', s: '#003300', g: 'rgba(57,255,20,1)' },
       ufo:    { p: '#888888', s: '#39ff14', g: 'rgba(57,255,20,1)' },
       spider: { p: '#39ff14', s: '#003300', g: 'rgba(57,255,20,1)' }
     }
   },
-  { id: 2, name: 'FROST', price: 25, c: {
+  { id: 2, name: 'FROST', price: 25, isRgb: false, shape: 'triangle', c: {
       cube:   { p: '#e0ffff', s: '#87ceeb', g: 'rgba(224,255,255,1)' },
       ship:   { p: '#e0ffff', s: '#87ceeb', g: 'rgba(224,255,255,1)' },
       ufo:    { p: '#87ceeb', s: '#ffffff', g: 'rgba(135,206,235,1)' },
       spider: { p: '#ffffff', s: '#87ceeb', g: 'rgba(255,255,255,1)' }
     }
   },
-  { id: 3, name: 'MAGMA', price: 50, c: {
+  { id: 3, name: 'MAGMA', price: 50, isRgb: false, shape: 'diamond', c: {
       cube:   { p: '#ff4500', s: '#8b0000', g: 'rgba(255,69,0,1)' },
       ship:   { p: '#ff4500', s: '#8b0000', g: 'rgba(255,69,0,1)' },
       ufo:    { p: '#2b2b2b', s: '#ff4500', g: 'rgba(255,69,0,1)' },
       spider: { p: '#ff4500', s: '#2b2b2b', g: 'rgba(255,69,0,1)' }
     }
   },
-  { id: 4, name: 'SHADOW', price: 100, c: {
-      cube:   { p: '#4b0082', s: '#000000', g: 'rgba(75,0,130,1)' },
-      ship:   { p: '#4b0082', s: '#000000', g: 'rgba(75,0,130,1)' },
-      ufo:    { p: '#000000', s: '#4b0082', g: 'rgba(75,0,130,1)' },
-      spider: { p: '#4b0082', s: '#000000', g: 'rgba(75,0,130,1)' }
-    }
-  }
+  { id: 4, name: 'RAINBOW', price: 100, isRgb: true, shape: 'square', c: {} },
+  { id: 5, name: 'PRISM', price: 150, isRgb: true, shape: 'triangle', c: {} },
+  { id: 6, name: 'GLITCH', price: 200, isRgb: true, shape: 'diamond', c: {} }
 ];
 
 /* ══════════════════════════════════════════════════════════
-   LEVELS (Base 29 levels + Custom)
+   LEVELS (Exactly 30 Base Levels)
    ══════════════════════════════════════════════════════════ */
 const LEVELS = [
   // 1-5 EASY
   { name: 'FIRST STEPS', diff: 'EASY', theme: 'purple', length: 4000, bpm: 115, defs: [['s', 800], ['s', 1200], ['s', 1600], ['c', 1800, 100], ['s', 2000], ['s', 2400], ['s', 2800], ['s', 3200]] },
   { name: 'JUMP START', diff: 'EASY', theme: 'ocean', length: 4500, bpm: 120, defs: [['s', 800], ['b', 1200, 0, 92, 46], ['s', 1700], ['c', 2000, 50], ['s', 2200], ['b', 2600, 0, 92, 46], ['s', 3100], ['s', 3500], ['s', 3900]] },
-  { name: 'TAKE FLIGHT', diff: 'EASY', theme: 'sky', length: 5000, bpm: 125, defs: [['s', 800], ['s', 1200], ['p', 1600, 'ship'], ['s', 2200, 46], ['c', 2400, 150], ['s', 2600, 138], ['s', 3000, 92], ['p', 3400, 'cube'], ['s', 3900], ['s', 4300], ['s', 4700]] },
-  { name: 'STARLIGHT', diff: 'EASY', theme: 'gold', length: 5200, bpm: 130, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1600, 46], ['s', 2000, 138], ['c', 2200, 92], ['s', 2400, 46], ['s', 2800, 138], ['p', 3200, 'cube'], ['b', 3600, 0, 92, 46], ['s', 4100], ['s', 4500], ['s', 4900]] },
-  { name: 'SPIN CYCLE', diff: 'EASY', theme: 'ice', length: 5500, bpm: 135, defs: [['s', 800], ['s', 850], ['b', 1300, 0, 138, 46], ['c', 1500, 100], ['s', 1800], ['s', 2200], ['s', 2600], ['b', 3000, 0, 92, 46], ['s', 3500], ['s', 3900], ['s', 4300], ['s', 4700], ['s', 5100]] },
+  { name: 'TAKE FLIGHT', diff: 'EASY', theme: 'sky', length: 5000, bpm: 125, defs: [['s', 800], ['s', 1200], ['p', 1600, 'ship'], ['s', 2000], ['cs', 2200], ['s', 2400], ['cs', 2600], ['c', 2700, 150], ['p', 3400, 'cube'], ['s', 3900], ['s', 4300], ['s', 4700]] },
+  { name: 'STARLIGHT', diff: 'EASY', theme: 'gold', length: 5200, bpm: 130, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1600], ['cs', 1700], ['s', 2000], ['cs', 2100], ['c', 2200, 92], ['s', 2400], ['cs', 2500], ['p', 3200, 'cube'], ['b', 3600, 0, 92, 46], ['s', 4100], ['s', 4500], ['s', 4900]] },
+  { name: 'SPIN CYCLE', diff: 'EASY', theme: 'ice', length: 5500, bpm: 135, defs: [['s', 800], ['s', 850], ['b', 1300, 0, 138, 46], ['c', 1500, 100], ['s', 1800], ['s', 2200], ['s', 2600], ['b', 3000, 0, 92, 46], ['pad', 3400], ['s', 3700], ['s', 4100], ['s', 4500], ['s', 4900]] },
   // 6-10 NORMAL
-  { name: 'UPSIDE DOWN', diff: 'NORMAL', theme: 'toxic', length: 6000, bpm: 140, defs: [['s', 800], ['p', 1200, 'spider'], ['s', 1500], ['cs', 1800], ['s', 2100], ['c', 2300, 150], ['cs', 2400], ['s', 2700], ['p', 3100, 'cube'], ['b', 3500, 0, 92, 46], ['s', 4000], ['s', 4400], ['s', 4800], ['s', 5200], ['s', 5600]] },
-  { name: 'DOUBLE TROUBLE', diff: 'NORMAL', theme: 'ember', length: 6200, bpm: 142, defs: [['s', 800], ['s', 850], ['b', 1300, 0, 92, 46], ['s', 1800], ['s', 1846], ['p', 2200, 'ship'], ['s', 2600, 46], ['cs', 2800], ['c', 3000, 92], ['s', 3200, 138], ['cs', 3400], ['s', 3600, 92], ['p', 4000, 'cube'], ['s', 4500], ['s', 4546], ['s', 4900], ['s', 5300], ['s', 5700]] },
-  { name: 'TELEPORT', diff: 'NORMAL', theme: 'blood', length: 6400, bpm: 145, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1600, 46], ['s', 2000, 138], ['c', 2200, 92], ['cs', 2400], ['s', 2600, 46], ['s', 3000, 92], ['p', 3400, 'cube'], ['b', 3800, 0, 138, 46], ['s', 4300], ['s', 4346], ['s', 4700], ['s', 4746], ['s', 5100], ['s', 5500], ['s', 5900]] },
+  { name: 'UPSIDE DOWN', diff: 'NORMAL', theme: 'toxic', length: 6000, bpm: 140, defs: [['s', 800], ['p', 1200, 'spider'], ['s', 1500], ['cs', 1800], ['s', 2100], ['c', 2300, 150], ['cs', 2400], ['s', 2700], ['p', 3100, 'cube'], ['b', 3500, 0, 92, 46], ['pad', 3800], ['s', 4200], ['s', 4600], ['s', 5000], ['s', 5400]] },
+  { name: 'DOUBLE TROUBLE', diff: 'NORMAL', theme: 'ember', length: 6200, bpm: 142, defs: [['s', 800], ['s', 850], ['b', 1300, 0, 92, 46], ['s', 1800], ['s', 1846], ['p', 2200, 'ship'], ['s', 2500], ['cs', 2600], ['s', 2800], ['cs', 2900], ['c', 3000, 92], ['s', 3200], ['cs', 3300], ['p', 4000, 'cube'], ['s', 4500], ['s', 4546], ['s', 4900], ['s', 5300], ['s', 5700]] },
+  { name: 'TELEPORT', diff: 'NORMAL', theme: 'blood', length: 6400, bpm: 145, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1500], ['cs', 1600], ['s', 1900], ['cs', 2000], ['c', 2200, 92], ['cs', 2400], ['s', 2600], ['cs', 2700], ['p', 3400, 'cube'], ['b', 3800, 0, 138, 46], ['pad', 4000], ['s', 4400], ['s', 4746], ['s', 5100], ['s', 5500], ['s', 5900]] },
   { name: 'WEB SLINGER', diff: 'NORMAL', theme: 'void', length: 6600, bpm: 148, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1400], ['s', 1700], ['c', 1900, 150], ['cs', 2000], ['s', 2300], ['cs', 2600], ['p', 3000, 'cube'], ['b', 3400, 0, 92, 46], ['s', 3900], ['s', 3946], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100]] },
-  { name: 'MIX IT UP', diff: 'NORMAL', theme: 'purple', length: 6800, bpm: 150, defs: [['s', 800], ['p', 1200, 'ship'], ['s', 1600, 46], ['s', 1800, 138], ['c', 2000, 92], ['s', 2200, 46], ['p', 2600, 'ufo'], ['s', 3000, 92], ['s', 3200, 138], ['cs', 3400], ['p', 3800, 'cube'], ['b', 4200, 0, 92, 46], ['s', 4700], ['s', 4746], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300]] },
+  { name: 'MIX IT UP', diff: 'NORMAL', theme: 'purple', length: 6800, bpm: 150, defs: [['s', 800], ['p', 1200, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1900], ['cs', 2000], ['c', 2100, 92], ['p', 2600, 'ufo'], ['s', 3000], ['cs', 3100], ['s', 3300], ['cs', 3400], ['p', 3800, 'cube'], ['b', 4200, 0, 92, 46], ['s', 4700], ['s', 4746], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300]] },
   // 11-15 HARD
-  { name: 'OVERDRIVE', diff: 'HARD', theme: 'ocean', length: 7000, bpm: 152, defs: [['s', 800], ['s', 846], ['s', 1300], ['b', 1700, 0, 92, 46], ['s', 2200], ['s', 2246], ['p', 2600, 'ship'], ['s', 3000, 46], ['cs', 3100], ['s', 3200, 138], ['c', 3300, 92], ['cs', 3400], ['s', 3500, 46], ['p', 3900, 'cube'], ['b', 4300, 0, 138, 46], ['s', 4800], ['s', 4846], ['s', 5200], ['s', 5600], ['s', 6000], ['s', 6400]] },
-  { name: 'SKY HIGH', diff: 'HARD', theme: 'sky', length: 7200, bpm: 155, defs: [['p', 800, 'ufo'], ['s', 1200, 46], ['cs', 1300], ['s', 1400, 138], ['c', 1600, 92], ['s', 1800, 46], ['cs', 1900], ['s', 2000, 138], ['b', 2300, 46, 100, 46], ['s', 2600, 92], ['p', 3000, 'cube'], ['b', 3400, 0, 92, 46], ['s', 3900], ['s', 3946], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500]] },
+  { name: 'OVERDRIVE', diff: 'HARD', theme: 'ocean', length: 7000, bpm: 152, defs: [['s', 800], ['s', 846], ['s', 1300], ['b', 1700, 0, 92, 46], ['s', 2200], ['s', 2246], ['p', 2600, 'ship'], ['s', 2900], ['cs', 3000], ['s', 3100], ['cs', 3200], ['c', 3300, 92], ['cs', 3400], ['p', 3900, 'cube'], ['b', 4300, 0, 138, 46], ['pad', 4600], ['s', 5000], ['s', 5200], ['s', 5600], ['s', 6000], ['s', 6400]] },
+  { name: 'SKY HIGH', diff: 'HARD', theme: 'sky', length: 7200, bpm: 155, defs: [['p', 800, 'ufo'], ['s', 1100], ['cs', 1200], ['s', 1400], ['cs', 1500], ['c', 1600, 92], ['s', 1800], ['cs', 1900], ['s', 2100], ['cs', 2200], ['p', 3000, 'cube'], ['b', 3400, 0, 92, 46], ['s', 3900], ['s', 3946], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500]] },
   { name: 'STAIRWAY', diff: 'HARD', theme: 'gold', length: 7400, bpm: 158, defs: [['s', 800], ['s', 846], ['b', 1300, 0, 92, 46], ['b', 1392, 0, 92, 92], ['c', 1500, 150], ['s', 1800], ['s', 1846], ['s', 2200], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['p', 3900, 'cube'], ['b', 4300, 0, 138, 46], ['s', 4800], ['s', 4846], ['s', 5200], ['s', 5600], ['s', 6000], ['s', 6400], ['s', 6800]] },
-  { name: 'GRAVITY', diff: 'HARD', theme: 'ice', length: 7600, bpm: 160, defs: [['s', 800], ['p', 1200, 'ship'], ['s', 1600, 46], ['cs', 1700], ['s', 1800, 138], ['c', 1900, 92], ['cs', 2000], ['s', 2100, 46], ['cs', 2200], ['s', 2300, 138], ['p', 2700, 'cube'], ['b', 3100, 0, 92, 46], ['s', 3600], ['s', 3646], ['b', 4100, 0, 138, 46], ['s', 4600], ['s', 5000], ['s', 5400], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000]] },
-  { name: 'NEON NIGHT', diff: 'HARD', theme: 'toxic', length: 7800, bpm: 162, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['c', 1700, 150], ['cs', 1800], ['s', 2000], ['cs', 2200], ['s', 2400], ['p', 2800, 'ufo'], ['s', 3200, 46], ['cs', 3300], ['s', 3400, 138], ['p', 3800, 'cube'], ['b', 4200, 0, 92, 46], ['s', 4700], ['s', 4746], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300], ['s', 6700], ['s', 7100]] },
+  { name: 'GRAVITY', diff: 'HARD', theme: 'ice', length: 7600, bpm: 160, defs: [['s', 800], ['p', 1200, 'ship'], ['s', 1500], ['cs', 1600], ['s', 1700], ['cs', 1800], ['c', 1900, 92], ['cs', 2000], ['s', 2100], ['cs', 2200], ['p', 2700, 'cube'], ['b', 3100, 0, 92, 46], ['s', 3600], ['s', 3646], ['b', 4100, 0, 138, 46], ['s', 4600], ['s', 5000], ['s', 5400], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000]] },
+  { name: 'NEON NIGHT', diff: 'HARD', theme: 'toxic', length: 7800, bpm: 162, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['c', 1700, 150], ['cs', 1800], ['s', 2000], ['cs', 2200], ['s', 2400], ['p', 2800, 'ufo'], ['s', 3000], ['cs', 3100], ['s', 3300], ['cs', 3400], ['p', 3800, 'cube'], ['b', 4200, 0, 92, 46], ['pad', 4500], ['s', 4900], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300], ['s', 6700], ['s', 7100]] },
   // 16-20 HARDER
-  { name: 'RUSH', diff: 'HARDER', theme: 'ember', length: 8000, bpm: 165, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1700, 46], ['cs', 1800], ['s', 1900, 138], ['c', 2000, 92], ['cs', 2100], ['s', 2200, 46], ['p', 2600, 'cube'], ['b', 3000, 0, 92, 46], ['s', 3500], ['s', 3546], ['s', 3900], ['s', 4300], ['s', 4700], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300], ['s', 6700], ['s', 7100], ['s', 7500]] },
-  { name: 'COSMIC', diff: 'HARDER', theme: 'blood', length: 8200, bpm: 168, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1600, 46], ['cs', 1700], ['s', 1800, 138], ['c', 1900, 92], ['cs', 2000], ['s', 2100, 46], ['cs', 2200], ['s', 2300, 138], ['p', 2700, 'spider'], ['s', 3000], ['cs', 3300], ['s', 3600], ['p', 4000, 'cube'], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 4946], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700]] },
-  { name: 'ACROBATIC', diff: 'HARDER', theme: 'void', length: 8400, bpm: 170, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['cs', 1700], ['c', 1900, 150], ['s', 2100], ['cs', 2300], ['s', 2500], ['p', 2900, 'ship'], ['s', 3300, 46], ['cs', 3400], ['s', 3500, 138], ['cs', 3600], ['s', 3700, 46], ['p', 4100, 'cube'], ['b', 4500, 0, 92, 46], ['s', 5000], ['s', 5046], ['s', 5400], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800]] },
-  { name: 'FRENZY', diff: 'HARDER', theme: 'purple', length: 8600, bpm: 172, defs: [['s', 800], ['s', 846], ['s', 892], ['b', 1300, 0, 138, 46], ['s', 1800], ['s', 1846], ['p', 2200, 'ship'], ['s', 2600, 46], ['cs', 2700], ['s', 2800, 138], ['cs', 2900], ['s', 3000, 46], ['c', 3100, 92], ['p', 3400, 'ufo'], ['s', 3800, 92], ['cs', 3900], ['s', 4000, 138], ['p', 4400, 'cube'], ['b', 4800, 0, 92, 46], ['s', 5300], ['s', 5346], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700], ['s', 8100]] },
-  { name: 'BREAKNECK', diff: 'HARDER', theme: 'ocean', length: 8800, bpm: 175, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ship'], ['s', 2900, 46], ['cs', 3000], ['s', 3100, 138], ['c', 3200, 92], ['cs', 3300], ['s', 3400, 46], ['cs', 3500], ['s', 3600, 138], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['p', 5300, 'cube'], ['b', 5700, 0, 138, 46], ['s', 6200], ['s', 6246], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600]] },
+  { name: 'RUSH', diff: 'HARDER', theme: 'ember', length: 8000, bpm: 165, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['s', 2200], ['p', 2600, 'cube'], ['b', 3000, 0, 92, 46], ['s', 3500], ['s', 3546], ['s', 3900], ['s', 4300], ['s', 4700], ['s', 5100], ['s', 5500], ['s', 5900], ['s', 6300], ['s', 6700], ['s', 7100], ['s', 7500]] },
+  { name: 'COSMIC', diff: 'HARDER', theme: 'blood', length: 8200, bpm: 168, defs: [['s', 800], ['p', 1200, 'ufo'], ['s', 1500], ['cs', 1600], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['s', 2300], ['cs', 2400], ['p', 2700, 'spider'], ['s', 3000], ['cs', 3300], ['s', 3600], ['p', 4000, 'cube'], ['b', 4400, 0, 138, 46], ['s', 4900], ['s', 4946], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700]] },
+  { name: 'ACROBATIC', diff: 'HARDER', theme: 'void', length: 8400, bpm: 170, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['cs', 1700], ['c', 1900, 150], ['s', 2100], ['cs', 2300], ['s', 2500], ['p', 2900, 'ship'], ['s', 3200], ['cs', 3300], ['s', 3400], ['cs', 3500], ['s', 3700], ['p', 4100, 'cube'], ['b', 4500, 0, 92, 46], ['pad', 4800], ['s', 5200], ['s', 5400], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800]] },
+  { name: 'FRENZY', diff: 'HARDER', theme: 'purple', length: 8600, bpm: 172, defs: [['s', 800], ['s', 846], ['s', 892], ['b', 1300, 0, 138, 46], ['s', 1800], ['s', 1846], ['p', 2200, 'ship'], ['s', 2500], ['cs', 2600], ['s', 2700], ['cs', 2800], ['s', 3000], ['c', 3100, 92], ['p', 3400, 'ufo'], ['s', 3700], ['cs', 3800], ['s', 3900], ['cs', 4000], ['p', 4400, 'cube'], ['b', 4800, 0, 92, 46], ['s', 5300], ['s', 5346], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700], ['s', 8100]] },
+  { name: 'BREAKNECK', diff: 'HARDER', theme: 'ocean', length: 8800, bpm: 175, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ship'], ['s', 2800], ['cs', 2900], ['s', 3000], ['cs', 3100], ['c', 3200, 92], ['cs', 3300], ['s', 3500], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['p', 5300, 'cube'], ['b', 5700, 0, 138, 46], ['s', 6200], ['s', 6246], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600]] },
   // 21-25 INSANE
-  { name: 'DARK VOID', diff: 'INSANE', theme: 'sky', length: 9000, bpm: 178, defs: [['p', 800, 'ufo'], ['s', 1200, 46], ['cs', 1300], ['s', 1400, 138], ['c', 1500, 92], ['cs', 1600], ['s', 1700, 46], ['cs', 1800], ['s', 1900, 138], ['p', 2300, 'spider'], ['s', 2600], ['cs', 2900], ['s', 3200], ['p', 3600, 'cube'], ['b', 4000, 0, 92, 46], ['s', 4500], ['s', 4546], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700], ['s', 8100], ['s', 8500]] },
-  { name: 'SHATTER', diff: 'INSANE', theme: 'gold', length: 9200, bpm: 180, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1700, 46], ['cs', 1800], ['s', 1900, 138], ['cs', 2000], ['s', 2100, 46], ['c', 2200, 92], ['p', 2600, 'cube'], ['b', 3000, 0, 138, 46], ['s', 3500], ['s', 3546], ['s', 3900], ['s', 4300], ['p', 4700, 'ufo'], ['s', 5100, 92], ['cs', 5200], ['s', 5300, 138], ['p', 5700, 'cube'], ['b', 6100, 0, 92, 46], ['s', 6600], ['s', 6646], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000]] },
-  { name: 'REVERSE', diff: 'INSANE', theme: 'ice', length: 9400, bpm: 182, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['cs', 1700], ['c', 1900, 150], ['s', 2100], ['cs', 2300], ['s', 2500], ['cs', 2700], ['s', 2900], ['p', 3300, 'ship'], ['s', 3700, 46], ['cs', 3800], ['s', 3900, 138], ['cs', 4000], ['s', 4100, 46], ['p', 4500, 'cube'], ['b', 4900, 0, 138, 46], ['s', 5400], ['s', 5446], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000]] },
-  { name: 'APEX', diff: 'INSANE', theme: 'toxic', length: 9600, bpm: 185, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ufo'], ['s', 1700, 46], ['cs', 1800], ['s', 1900, 138], ['cs', 2000], ['s', 2100, 46], ['c', 2200, 92], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['cs', 3800], ['s', 4100], ['p', 4500, 'cube'], ['b', 4900, 0, 92, 46], ['s', 5400], ['s', 5446], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000], ['s', 9400]] },
-  { name: 'COSMIC DUST', diff: 'INSANE', theme: 'ember', length: 9800, bpm: 188, defs: [['s', 800], ['s', 846], ['p', 1200, 'ship'], ['s', 1600, 46], ['cs', 1700], ['s', 1800, 138], ['cs', 1900], ['s', 2000, 46], ['c', 2100, 92], ['p', 2500, 'cube'], ['b', 2900, 0, 138, 46], ['s', 3400], ['s', 3446], ['p', 3800, 'ufo'], ['s', 4200, 92], ['cs', 4300], ['s', 4400, 138], ['cs', 4500], ['s', 4600, 46], ['p', 5000, 'spider'], ['s', 5300], ['cs', 5600], ['s', 5900], ['p', 6300, 'cube'], ['b', 6700, 0, 92, 46], ['s', 7200], ['s', 7246], ['s', 7600], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600]] },
-  // 26-29 EXTREME
-  { name: 'OMEGA', diff: 'EXTREME', theme: 'blood', length: 10000, bpm: 190, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ship'], ['s', 2900, 46], ['cs', 3000], ['s', 3100, 138], ['c', 3200, 92], ['cs', 3300], ['s', 3400, 46], ['cs', 3500], ['s', 3600, 138], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['cs', 5200], ['s', 5500], ['p', 5900, 'cube'], ['b', 6300, 0, 138, 46], ['s', 6800], ['s', 6846], ['s', 7200], ['s', 7600], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600], ['s', 9800]] },
-  { name: 'INFINITY', diff: 'EXTREME', theme: 'void', length: 10500, bpm: 195, defs: [['p', 800, 'ufo'], ['s', 1200, 46], ['cs', 1300], ['s', 1400, 138], ['c', 1500, 92], ['cs', 1600], ['s', 1700, 46], ['cs', 1800], ['s', 1900, 138], ['p', 2300, 'spider'], ['s', 2600], ['cs', 2900], ['s', 3200], ['cs', 3500], ['s', 3800], ['p', 4200, 'cube'], ['b', 4600, 0, 92, 46], ['s', 5100], ['s', 5146], ['p', 5500, 'ship'], ['s', 5900, 46], ['cs', 6000], ['s', 6100, 138], ['cs', 6200], ['s', 6300, 46], ['p', 6700, 'cube'], ['b', 7100, 0, 138, 46], ['s', 7600], ['s', 7646], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600], ['s', 10000], ['s', 10200]] },
-  { name: 'CHAOS', diff: 'EXTREME', theme: 'purple', length: 11000, bpm: 200, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1700, 46], ['cs', 1800], ['s', 1900, 138], ['cs', 2000], ['s', 2100, 46], ['c', 2200, 92], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['cs', 3800], ['s', 4100], ['p', 4500, 'ufo'], ['s', 4900, 92], ['cs', 5000], ['s', 5100, 138], ['cs', 5200], ['s', 5300, 46], ['p', 5700, 'cube'], ['b', 6100, 0, 92, 46], ['s', 6600], ['s', 6646], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000], ['s', 9400], ['s', 9800], ['s', 10200], ['s', 10600]] },
-  { name: 'DEMON', diff: 'EXTREME', theme: 'ocean', length: 12000, bpm: 210, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ufo'], ['s', 2900, 46], ['cs', 3000], ['s', 3100, 138], ['c', 3200, 92], ['cs', 3300], ['s', 3400, 46], ['cs', 3500], ['s', 3600, 138], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['cs', 5200], ['s', 5500], ['p', 5900, 'ship'], ['s', 6300, 46], ['cs', 6400], ['s', 6500, 138], ['cs', 6600], ['s', 6700, 46], ['cs', 6800], ['s', 6900, 138], ['p', 7300, 'cube'], ['b', 7700, 0, 138, 46], ['s', 8200], ['s', 8246], ['s', 8600], ['s', 9000], ['s', 9400], ['s', 9800], ['s', 10200], ['s', 10600], ['s', 11000], ['s', 11400]] }
+  { name: 'DARK VOID', diff: 'INSANE', theme: 'sky', length: 9000, bpm: 178, defs: [['p', 800, 'ufo'], ['s', 1100], ['cs', 1200], ['s', 1400], ['cs', 1500], ['c', 1600, 92], ['cs', 1700], ['s', 1900], ['cs', 2000], ['p', 2300, 'spider'], ['s', 2600], ['cs', 2900], ['s', 3200], ['p', 3600, 'cube'], ['b', 4000, 0, 92, 46], ['s', 4500], ['s', 4546], ['s', 4900], ['s', 5300], ['s', 5700], ['s', 6100], ['s', 6500], ['s', 6900], ['s', 7300], ['s', 7700], ['s', 8100], ['s', 8500]] },
+  { name: 'SHATTER', diff: 'INSANE', theme: 'gold', length: 9200, bpm: 180, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['p', 2600, 'cube'], ['b', 3000, 0, 138, 46], ['pad', 3300], ['s', 3700], ['s', 3900], ['p', 4700, 'ufo'], ['s', 5000], ['cs', 5100], ['s', 5200], ['cs', 5300], ['p', 5700, 'cube'], ['b', 6100, 0, 92, 46], ['s', 6600], ['s', 6646], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000]] },
+  { name: 'REVERSE', diff: 'INSANE', theme: 'ice', length: 9400, bpm: 182, defs: [['p', 800, 'spider'], ['s', 1100], ['cs', 1300], ['s', 1500], ['cs', 1700], ['c', 1900, 150], ['s', 2100], ['cs', 2300], ['s', 2500], ['cs', 2700], ['s', 2900], ['p', 3300, 'ship'], ['s', 3600], ['cs', 3700], ['s', 3800], ['cs', 3900], ['p', 4500, 'cube'], ['b', 4900, 0, 138, 46], ['s', 5400], ['s', 5446], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000]] },
+  { name: 'APEX', diff: 'INSANE', theme: 'toxic', length: 9600, bpm: 185, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ufo'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['cs', 3800], ['s', 4100], ['p', 4500, 'cube'], ['b', 4900, 0, 92, 46], ['s', 5400], ['s', 5446], ['s', 5800], ['s', 6200], ['s', 6600], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000], ['s', 9400]] },
+  { name: 'COSMIC DUST', diff: 'INSANE', theme: 'ember', length: 9800, bpm: 188, defs: [['s', 800], ['s', 846], ['p', 1200, 'ship'], ['s', 1500], ['cs', 1600], ['s', 1700], ['cs', 1800], ['c', 1900, 92], ['cs', 2000], ['p', 2500, 'cube'], ['b', 2900, 0, 138, 46], ['s', 3400], ['s', 3446], ['p', 3800, 'ufo'], ['s', 4100], ['cs', 4200], ['s', 4300], ['cs', 4400], ['p', 5000, 'spider'], ['s', 5300], ['cs', 5600], ['s', 5900], ['p', 6300, 'cube'], ['b', 6700, 0, 92, 46], ['s', 7200], ['s', 7246], ['s', 7600], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600]] },
+  // 26-30 EXTREME
+  { name: 'OMEGA', diff: 'EXTREME', theme: 'blood', length: 10000, bpm: 190, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ship'], ['s', 2800], ['cs', 2900], ['s', 3000], ['cs', 3100], ['c', 3200, 92], ['cs', 3300], ['s', 3500], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['cs', 5200], ['s', 5500], ['p', 5900, 'cube'], ['b', 6300, 0, 138, 46], ['s', 6800], ['s', 6846], ['s', 7200], ['s', 7600], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600], ['s', 9800]] },
+  { name: 'INFINITY', diff: 'EXTREME', theme: 'void', length: 10500, bpm: 195, defs: [['p', 800, 'ufo'], ['s', 1100], ['cs', 1200], ['s', 1400], ['cs', 1500], ['c', 1600, 92], ['cs', 1700], ['s', 1900], ['cs', 2000], ['p', 2300, 'spider'], ['s', 2600], ['cs', 2900], ['s', 3200], ['cs', 3500], ['s', 3800], ['p', 4200, 'cube'], ['b', 4600, 0, 92, 46], ['s', 5100], ['s', 5146], ['p', 5500, 'ship'], ['s', 5800], ['cs', 5900], ['s', 6000], ['cs', 6100], ['p', 6700, 'cube'], ['b', 7100, 0, 138, 46], ['s', 7600], ['s', 7646], ['s', 8000], ['s', 8400], ['s', 8800], ['s', 9200], ['s', 9600], ['s', 10000], ['s', 10200]] },
+  { name: 'CHAOS', diff: 'EXTREME', theme: 'purple', length: 11000, bpm: 200, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['p', 2600, 'spider'], ['s', 2900], ['cs', 3200], ['s', 3500], ['cs', 3800], ['s', 4100], ['p', 4500, 'ufo'], ['s', 4800], ['cs', 4900], ['s', 5000], ['cs', 5100], ['p', 5700, 'cube'], ['b', 6100, 0, 92, 46], ['s', 6600], ['s', 6646], ['s', 7000], ['s', 7400], ['s', 7800], ['s', 8200], ['s', 8600], ['s', 9000], ['s', 9400], ['s', 9800], ['s', 10200], ['s', 10600]] },
+  { name: 'DEMON', diff: 'EXTREME', theme: 'ocean', length: 12000, bpm: 210, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'cube'], ['s', 1700], ['s', 1746], ['s', 2100], ['p', 2500, 'ufo'], ['s', 2800], ['cs', 2900], ['s', 3000], ['cs', 3100], ['c', 3200, 92], ['cs', 3300], ['s', 3500], ['p', 4000, 'spider'], ['s', 4300], ['cs', 4600], ['s', 4900], ['cs', 5200], ['s', 5500], ['p', 5900, 'ship'], ['s', 6200], ['cs', 6300], ['s', 6400], ['cs', 6500], ['p', 7300, 'cube'], ['b', 7700, 0, 138, 46], ['s', 8200], ['s', 8246], ['s', 8600], ['s', 9000], ['s', 9400], ['s', 9800], ['s', 10200], ['s', 10600], ['s', 11000], ['s', 11400]] },
+  { name: 'THE END', diff: 'EXTREME', theme: 'gold', length: 13000, bpm: 220, defs: [['s', 800], ['s', 846], ['s', 892], ['p', 1300, 'ship'], ['s', 1600], ['cs', 1700], ['s', 1800], ['cs', 1900], ['c', 2000, 92], ['cs', 2100], ['p', 2500, 'ufo'], ['s', 2800], ['cs', 2900], ['s', 3000], ['cs', 3100], ['p', 3500, 'spider'], ['s', 3800], ['cs', 4100], ['s', 4400], ['cs', 4700], ['s', 5000], ['p', 5400, 'cube'], ['b', 5800, 0, 92, 46], ['s', 6300], ['s', 6346], ['s', 6700], ['p', 7100, 'ship'], ['s', 7400], ['cs', 7500], ['s', 7600], ['cs', 7700], ['p', 8300, 'cube'], ['b', 8700, 0, 138, 46], ['s', 9200], ['s', 9246], ['s', 9600], ['s', 10000], ['s', 10400], ['s', 10800], ['s', 11200], ['s', 11600], ['s', 12000], ['s', 12400]] }
 ];
 
 const DIFF_COLORS = { EASY:'#4ade80', NORMAL:'#22d3ee', HARD:'#fb923c', HARDER:'#f43f5e', INSANE:'#d946ef', EXTREME:'#ffffff', CUSTOM:'#fbbf24' };
@@ -597,6 +608,7 @@ function parseDefs(defs) {
     else if (d[0] === 'b') out.push({ t:'block', x:d[1], y:d[2] || 0, w:d[3] || 46, h:d[4] || 46 });
     else if (d[0] === 'p') out.push({ t:'portal', x:d[1], y:0, w:46, h:120, mode:d[2] });
     else if (d[0] === 'c') out.push({ t:'coin', x:d[1], y:d[2], w:30, h:30 });
+    else if (d[0] === 'pad') out.push({ t:'pad', x:d[1], y:0, w:46, h:20 });
   }
   return out;
 }
@@ -682,24 +694,12 @@ function updateBestLine() {
   document.getElementById('coinLine').textContent = 'COINS: ' + totalCoins;
 }
 
-// Load Custom Level safely
+// Load Custom Level
 try {
   const saved = localStorage.getItem('cubedash_custom_level');
   if (saved) {
     customLevel = JSON.parse(saved);
-    customLevel.name = 'CUSTOM'; // Ensure name matches
-    
-    // Ensure objects are parsed and length is correct
-    customLevel.objects = parseDefs(customLevel.defs);
-    let maxX = 4000;
-    for (let def of customLevel.defs) { if (def[1] > maxX) maxX = def[1]; }
-    customLevel.length = maxX + 1000;
-
-    // Remove any existing custom level to prevent duplicates
-    const existingIdx = LEVELS.findIndex(l => l.name === 'CUSTOM');
-    if (existingIdx !== -1) LEVELS.splice(existingIdx, 1);
-    
-    LEVELS.push(customLevel);
+    customLevel.name = 'CUSTOM';
   }
 } catch(e) {}
 
@@ -826,21 +826,28 @@ function resetPlayer() {
 }
 
 function loadLevel(i) {
-  currentLevel = i; const lv = LEVELS[i];
-  if (lv.defs && !lv.objects) lv.objects = parseDefs(lv.defs);
-  OBJS = lv.objects.map(o => ({...o})); // Clone to reset collected coins
+  currentLevel = i;
+  let lv;
+  if (i === -1) {
+    lv = customLevel;
+    lv.objects = parseDefs(lv.defs);
+    lv.length = 4000;
+    for (let d of lv.defs) { if (d[1] > lv.length) lv.length = d[1]; }
+    lv.length += 1000;
+  } else {
+    lv = LEVELS[i];
+    if (!lv.objects) lv.objects = parseDefs(lv.defs);
+  }
+  OBJS = lv.objects.map(o => ({...o}));
   LEVEL_END = lv.length; theme = THEMES[lv.theme] || THEMES.purple; levelCoins = 0;
 }
 
 function startLevel(i) {
   initAudio();
-  i = clampInt(i, 0, LEVELS.length - 1);
-  const lv = LEVELS[i];
-  const isCustom = lv.name === 'CUSTOM';
-  
-  // Bypass unlock check for custom level
-  if (i > unlocked && !isCustom) return; 
-  
+  if (i !== -1) {
+    i = clampInt(i, 0, LEVELS.length - 1);
+    if (i > unlocked) return;
+  }
   loadLevel(i); 
   hideOverlay(); 
   attempts = 1; 
@@ -850,6 +857,7 @@ function startLevel(i) {
   startMusic();
   beep(660, 0.09, 'square', 0.05, 990);
 }
+
 function goMenu() {
   setState('menu'); stopMusic(); resetPlayer(); updateBestLine(); showScreen('menu');
   beep(440, 0.08, 'square', 0.04, 330);
@@ -857,7 +865,8 @@ function goMenu() {
 function pauseGame() {
   if (state !== 'playing') return;
   setState('paused'); stopMusic(); held = false;
-  document.getElementById('pauseSub').textContent = 'Level ' + (currentLevel + 1) + ' — ' + LEVELS[currentLevel].name;
+  let name = currentLevel === -1 ? 'CUSTOM' : LEVELS[currentLevel].name;
+  document.getElementById('pauseSub').textContent = 'Level ' + (currentLevel === -1 ? 'Custom' : currentLevel + 1) + ' — ' + name;
   showScreen('pause'); beep(330, 0.09, 'square', 0.04, 220);
 }
 function resumeGame() {
@@ -867,7 +876,7 @@ function resumeGame() {
 function die() {
   if (state !== 'playing') return;
   setState('dead'); stopMusic(); deathTimer = 0; shake = 26; attempts++;
-  saveBest(currentLevel, player.x / LEVEL_END * 100);
+  if (currentLevel !== -1) saveBest(currentLevel, player.x / LEVEL_END * 100);
   spawnParticles(player.x + SIZE / 2, player.y + SIZE / 2, 30, '#00bfff', 560, 0.9);
   spawnParticles(player.x + SIZE / 2, player.y + SIZE / 2, 16, '#ff7b00', 780, 0.55);
   spawnParticles(player.x + SIZE / 2, player.y + SIZE / 2, 14, '#ffffff', 420, 1.1);
@@ -875,9 +884,10 @@ function die() {
 }
 function win() {
   if (state !== 'playing') return;
-  setState('won'); stopMusic(); saveBest(currentLevel, 100);
+  setState('won'); stopMusic(); 
+  if (currentLevel !== -1) saveBest(currentLevel, 100);
   totalCoins += levelCoins; saveCoins();
-  const hasNext = currentLevel + 1 < LEVELS.length;
+  const hasNext = currentLevel + 1 < LEVELS.length && currentLevel !== -1;
   if (hasNext && unlocked < currentLevel + 1) { unlocked = currentLevel + 1; saveUnlocked(); }
   spawnParticles(player.x + SIZE / 2, player.y + SIZE / 2, 60, '#00bfff', 620, 1.3);
   spawnParticles(player.x + SIZE / 2, player.y + SIZE / 2, 40, '#ff7b00', 760, 1.1);
@@ -886,15 +896,15 @@ function win() {
   setTimeout(() => beep(784, 0.18, 'square', 0.06), 220);
   document.getElementById('winTitle').textContent = hasNext ? 'LEVEL COMPLETE' : 'ALL LEVELS CLEARED';
   document.getElementById('winStats').innerHTML =
-    'Level ' + (currentLevel + 1) + ' — ' + LEVELS[currentLevel].name + '<br>' +
+    'Level ' + (currentLevel === -1 ? 'Custom' : currentLevel + 1) + '<br>' +
     'Collected <b class="yellow">' + levelCoins + '</b> coins this run.<br>' +
     'Finished in <b class="cyan">' + attempts + '</b> attempt' + (attempts === 1 ? '' : 's') + '.' +
-    (hasNext ? '<br>Level ' + (currentLevel + 2) + ' unlocked!' : '<br>You beat every level. Legend.');
+    (hasNext ? '<br>Level ' + (currentLevel + 2) + ' unlocked!' : (currentLevel === -1 ? '<br>Custom level cleared!' : '<br>You beat every level. Legend.'));
   document.getElementById('btnNext').style.display = hasNext ? '' : 'none';
   showScreen('win');
 }
-function jump() {
-  player.vy = JUMP_V; player.onGround = false;
+function jump(vel = JUMP_V) {
+  player.vy = vel; player.onGround = false;
   const dir = Math.random() > 0.5 ? 1 : -1; const amount = Math.random() > 0.5 ? Math.PI / 2 : Math.PI;
   player.spinTarget = player.rot + dir * amount; player.isSpinning = true;
   beep(520 + Math.random() * 40, 0.07, 'square', 0.035, 820);
@@ -984,6 +994,15 @@ function step(dt) {
         if (o.mode === 'spider') pColor = '#67e8f9';
         spawnParticles(player.x + SIZE/2, player.y + SIZE/2, 20, pColor, 400, 0.6);
         beep(o.mode === 'ship' ? 440 : o.mode === 'ufo' ? 660 : o.mode === 'spider' ? 550 : 880, 0.15, 'sine', 0.08, 1200);
+      }
+      continue;
+    }
+    if (o.t === 'pad') {
+      if (player.mode === 'cube' && player.x + SIZE/2 > rx && player.x + SIZE/2 < rx + o.w &&
+          player.y + SIZE >= groundY - 10) {
+        jump(JUMP_V * 1.5);
+        spawnParticles(player.x + SIZE/2, groundY - 10, 15, '#4ade80', 500, 0.6);
+        beep(880, 0.15, 'sine', 0.08, 1400);
       }
       continue;
     }
@@ -1100,6 +1119,12 @@ function drawObjects() {
       ctx.fillStyle = 'rgba(139,92,246,0.35)'; rr(ctx, bx + 5, byTop + 5, o.w - 10, o.h - 10, 4); ctx.fill();
       ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 3; rr(ctx, bx + 1.5, byTop + 1.5, o.w - 3, o.h - 3, 6); ctx.stroke();
       ctx.fillStyle = 'rgba(233,213,255,0.85)'; ctx.fillRect(bx + 7, byTop + 4, o.w - 14, 2.5);
+    } else if (o.t === 'pad') {
+      ctx.save(); ctx.translate(bx, groundY - 10);
+      ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 15;
+      ctx.fillStyle = '#4ade80'; rr(ctx, 0, 0, o.w, 10, 5); ctx.fill();
+      ctx.fillStyle = '#bbf7d0'; rr(ctx, 4, 2, o.w - 8, 3, 1.5); ctx.fill();
+      ctx.restore();
     } else if (o.t === 'coin') {
       const cx = bx + o.w / 2; const cy = groundY - o.y - o.h / 2;
       const bob = Math.sin(performance.now() * 0.005 + o.x) * 5;
@@ -1138,7 +1163,17 @@ function drawFinish() {
 function drawPlayer() {
   const cx = player.x - cameraX + SIZE / 2; const cy = player.y + SIZE / 2;
   const skin = SKINS[selectedSkin] || SKINS[0];
-  const colors = skin.c[player.mode] || skin.c.cube;
+  
+  let pCol, sCol, gCol;
+  if (skin.isRgb) {
+    const hue = (performance.now() * 0.1) % 360;
+    pCol = `hsl(${hue}, 100%, 50%)`;
+    sCol = `hsl(${(hue + 180) % 360}, 100%, 50%)`;
+    gCol = `hsla(${hue}, 100%, 50%, 0.8)`;
+  } else {
+    const colors = skin.c[player.mode] || skin.c.cube;
+    pCol = colors.p; sCol = colors.s; gCol = colors.g;
+  }
 
   if (player.mode === 'cube' && player.y + SIZE < groundY - 4) {
     const d = Math.min(1, (groundY - (player.y + SIZE)) / 260);
@@ -1149,69 +1184,101 @@ function drawPlayer() {
 
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(player.rot);
   const pulse = 20 + Math.sin(performance.now() * 0.008) * 6;
-  ctx.shadowColor = colors.g; ctx.shadowBlur = pulse;
+  ctx.shadowColor = gCol; ctx.shadowBlur = pulse;
 
   if (player.mode === 'cube') {
-    ctx.fillStyle = colors.p; rr(ctx, -SIZE / 2, -SIZE / 2, SIZE, SIZE, 6); ctx.fill();
+    ctx.fillStyle = pCol;
+    if (skin.shape === 'circle') {
+      ctx.beginPath(); ctx.arc(0, 0, SIZE/2, 0, Math.PI * 2); ctx.fill();
+    } else if (skin.shape === 'triangle') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, SIZE/2); ctx.lineTo(-SIZE/2, SIZE/2); ctx.closePath(); ctx.fill();
+    } else if (skin.shape === 'diamond') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/2); ctx.lineTo(-SIZE/2, 0); ctx.closePath(); ctx.fill();
+    } else {
+      rr(ctx, -SIZE / 2, -SIZE / 2, SIZE, SIZE, 6); ctx.fill();
+    }
+    
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = colors.s; ctx.lineWidth = 4; rr(ctx, -SIZE / 2 + 2, -SIZE / 2 + 2, SIZE - 4, SIZE - 4, 4); ctx.stroke();
-    ctx.fillStyle = colors.s;
+    ctx.strokeStyle = sCol; ctx.lineWidth = 4;
+    if (skin.shape === 'circle') {
+      ctx.beginPath(); ctx.arc(0, 0, SIZE/2 - 2, 0, Math.PI * 2); ctx.stroke();
+    } else if (skin.shape === 'triangle') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/2 + 3); ctx.lineTo(SIZE/2 - 3, SIZE/2 - 3); ctx.lineTo(-SIZE/2 + 3, SIZE/2 - 3); ctx.closePath(); ctx.stroke();
+    } else if (skin.shape === 'diamond') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/2 + 3); ctx.lineTo(SIZE/2 - 3, 0); ctx.lineTo(0, SIZE/2 - 3); ctx.lineTo(-SIZE/2 + 3, 0); ctx.closePath(); ctx.stroke();
+    } else {
+      rr(ctx, -SIZE / 2 + 2, -SIZE / 2 + 2, SIZE - 4, SIZE - 4, 4); ctx.stroke();
+    }
+
+    ctx.fillStyle = sCol;
     rr(ctx, -13, -13, 8, 16, 4); ctx.fill(); rr(ctx, 5, -13, 8, 16, 4); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-16, 8); ctx.quadraticCurveTo(0, 26, 16, 8); ctx.strokeStyle = colors.s; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-16, 8); ctx.quadraticCurveTo(0, 26, 16, 8); ctx.strokeStyle = sCol; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.stroke();
+  
   } else if (player.mode === 'ship') {
-    ctx.fillStyle = colors.p; ctx.beginPath();
-    ctx.moveTo(-SIZE/2 + 6, -SIZE/4); ctx.lineTo(SIZE/2, 0); ctx.lineTo(-SIZE/2 + 6, SIZE/4); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = colors.s; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.fillStyle = colors.s; ctx.beginPath(); ctx.arc(-2, 0, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(-4, -3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pCol;
+    if (skin.shape === 'triangle') {
+      ctx.beginPath(); ctx.moveTo(SIZE/2, 0); ctx.lineTo(-SIZE/2, -SIZE/3); ctx.lineTo(-SIZE/2, SIZE/3); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.moveTo(-SIZE/2 + 6, -SIZE/4); ctx.lineTo(SIZE/2, 0); ctx.lineTo(-SIZE/2 + 6, SIZE/4); ctx.closePath(); ctx.fill();
+    }
+    ctx.shadowBlur = 0; ctx.strokeStyle = sCol; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke();
+    
+    ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(-2, 0, 8, 0, Math.PI * 2); ctx.fill();
     if (held) {
       ctx.fillStyle = 'rgba(255, 200, 0, 0.9)'; ctx.beginPath();
       ctx.moveTo(-SIZE/2 + 4, -8); ctx.lineTo(-SIZE/2 - 15 - Math.random()*10, 0); ctx.lineTo(-SIZE/2 + 4, 8); ctx.closePath(); ctx.fill();
     }
   } else if (player.mode === 'ufo') {
-    ctx.fillStyle = colors.s; ctx.beginPath(); ctx.arc(0, -SIZE/4, SIZE/3, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(0, -SIZE/4, SIZE/3, Math.PI, 0); ctx.fill();
     ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = colors.p; ctx.beginPath(); ctx.ellipse(0, 2, SIZE/2, SIZE/4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = colors.p; ctx.beginPath(); ctx.ellipse(0, -2, SIZE/2 - 4, SIZE/4 - 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 2, SIZE/2, SIZE/4, 0, 0, Math.PI * 2); ctx.stroke();
+    
+    ctx.fillStyle = pCol;
+    if (skin.shape === 'triangle') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/4); ctx.lineTo(SIZE/2, SIZE/4); ctx.lineTo(-SIZE/2, SIZE/4); ctx.closePath(); ctx.fill();
+    } else if (skin.shape === 'diamond') {
+      ctx.beginPath(); ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/2); ctx.lineTo(-SIZE/2, 0); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.ellipse(0, 2, SIZE/2, SIZE/4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+    if (skin.shape !== 'triangle' && skin.shape !== 'diamond') {
+      ctx.beginPath(); ctx.ellipse(0, 2, SIZE/2, SIZE/4, 0, 0, Math.PI * 2); ctx.stroke();
+    }
     if (held) {
-      ctx.fillStyle = colors.s; ctx.beginPath(); ctx.arc(0, SIZE/4 + 5, 8 + Math.random()*4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = sCol; ctx.beginPath(); ctx.arc(0, SIZE/4 + 5, 8 + Math.random()*4, 0, Math.PI * 2); ctx.fill();
     }
   } else if (player.mode === 'spider') {
-    ctx.fillStyle = colors.p;
+    ctx.fillStyle = pCol;
     ctx.beginPath();
-    ctx.moveTo(0, -SIZE/2);
-    ctx.lineTo(SIZE/2, 0);
-    ctx.lineTo(0, SIZE/2);
-    ctx.lineTo(-SIZE/2, 0);
-    ctx.closePath();
-    ctx.fill();
+    if (skin.shape === 'circle') {
+      ctx.arc(0, 0, SIZE/2, 0, Math.PI * 2);
+    } else if (skin.shape === 'triangle') {
+      ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, SIZE/2); ctx.lineTo(-SIZE/2, SIZE/2);
+    } else if (skin.shape === 'square') {
+      ctx.rect(-SIZE/2, -SIZE/2, SIZE, SIZE);
+    } else {
+      ctx.moveTo(0, -SIZE/2); ctx.lineTo(SIZE/2, 0); ctx.lineTo(0, SIZE/2); ctx.lineTo(-SIZE/2, 0);
+    }
+    ctx.closePath(); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = colors.s;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.strokeStyle = colors.s;
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
+    ctx.strokeStyle = sCol; ctx.lineWidth = 3; ctx.stroke();
+    
+    ctx.strokeStyle = sCol; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-10, -10); ctx.lineTo(-25, -20);
     ctx.moveTo(-15, 0);   ctx.lineTo(-30, 0);
     ctx.moveTo(-10, 10);  ctx.lineTo(-25, 20);
-    ctx.stroke();
-    ctx.beginPath();
     ctx.moveTo(10, -10); ctx.lineTo(25, -20);
     ctx.moveTo(15, 0);   ctx.lineTo(30, 0);
     ctx.moveTo(10, 10);  ctx.lineTo(25, 20);
     ctx.stroke();
-    ctx.fillStyle = colors.s; 
+    
+    ctx.fillStyle = sCol; 
     ctx.beginPath();
-    ctx.arc(-6, -5, 3, 0, Math.PI * 2);
-    ctx.arc(6, -5, 3, 0, Math.PI * 2);
-    ctx.arc(-6, 5, 3, 0, Math.PI * 2);
-    ctx.arc(6, 5, 3, 0, Math.PI * 2);
+    ctx.arc(-6, -5, 3, 0, Math.PI * 2); ctx.arc(6, -5, 3, 0, Math.PI * 2);
+    ctx.arc(-6, 5, 3, 0, Math.PI * 2);  ctx.arc(6, 5, 3, 0, Math.PI * 2);
     ctx.fill();
   }
-
   ctx.restore();
 }
 
@@ -1239,7 +1306,7 @@ function drawHUD() {
   }
   ctx.font = '700 16px ui-monospace, monospace'; ctx.textBaseline = 'middle';
   ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(196,181,253,0.85)';
-  ctx.fillText('LV ' + (currentLevel + 1) + ' · ATTEMPT ' + attempts, pad, barY + barH + 24);
+  ctx.fillText('LV ' + (currentLevel === -1 ? 'C' : currentLevel + 1) + ' · ATTEMPT ' + attempts, pad, barY + barH + 24);
 
   ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(pad + 10, barY + barH + 52, 8, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(pad + 10, barY + barH + 52, 4, 0, Math.PI * 2); ctx.fill();
@@ -1257,7 +1324,6 @@ function render() {
   if (state === 'editor') {
     drawBackground();
     
-    // Draw Grid
     ctx.strokeStyle = 'rgba(255,255,255,0.05)';
     ctx.lineWidth = 1;
     const gridSize = 46;
@@ -1273,7 +1339,6 @@ function render() {
     drawGround();
     drawFinish();
     
-    // Draw Custom Objects
     const tempOBJS = customLevel.defs.map(d => parseDefs([d])[0]);
     for (let i = 0; i < tempOBJS.length; i++) {
        const o = tempOBJS[i];
@@ -1299,6 +1364,12 @@ function render() {
           ctx.fillStyle = 'rgba(139,92,246,0.35)'; rr(ctx, bx + 5, byTop + 5, o.w - 10, o.h - 10, 4); ctx.fill();
           ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 3; rr(ctx, bx + 1.5, byTop + 1.5, o.w - 3, o.h - 3, 6); ctx.stroke();
           ctx.fillStyle = 'rgba(233,213,255,0.85)'; ctx.fillRect(bx + 7, byTop + 4, o.w - 14, 2.5);
+       } else if (o.t === 'pad') {
+          ctx.save(); ctx.translate(bx, groundY - 10);
+          ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 15;
+          ctx.fillStyle = '#4ade80'; rr(ctx, 0, 0, o.w, 10, 5); ctx.fill();
+          ctx.fillStyle = '#bbf7d0'; rr(ctx, 4, 2, o.w - 8, 3, 1.5); ctx.fill();
+          ctx.restore();
        } else if (o.t === 'coin') {
           const cx = bx + o.w / 2; const cy = groundY - o.y - o.h / 2;
           ctx.save(); ctx.translate(cx, cy); ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 15;
@@ -1317,14 +1388,14 @@ function render() {
        }
     }
     
-    // Draw player static at start
     const skin = SKINS[selectedSkin] || SKINS[0];
     ctx.save();
     ctx.translate(-cameraX + SIZE/2, groundY - SIZE/2);
-    ctx.shadowColor = skin.c.cube.g; ctx.shadowBlur = 20;
-    ctx.fillStyle = skin.c.cube.p; rr(ctx, -SIZE/2, -SIZE/2, SIZE, SIZE, 6); ctx.fill();
+    ctx.shadowColor = skin.isRgb ? '#fff' : skin.c.cube.g; ctx.shadowBlur = 20;
+    ctx.fillStyle = skin.isRgb ? `hsl(${(performance.now()*0.1)%360}, 100%, 50%)` : skin.c.cube.p; 
+    rr(ctx, -SIZE/2, -SIZE/2, SIZE, SIZE, 6); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = skin.c.cube.s; ctx.lineWidth = 4; rr(ctx, -SIZE/2 + 2, -SIZE/2 + 2, SIZE - 4, SIZE - 4, 4); ctx.stroke();
+    ctx.strokeStyle = skin.isRgb ? '#000' : skin.c.cube.s; ctx.lineWidth = 4; rr(ctx, -SIZE/2 + 2, -SIZE/2 + 2, SIZE - 4, SIZE - 4, 4); ctx.stroke();
     ctx.restore();
 
   } else {
@@ -1342,10 +1413,9 @@ function render() {
 function openEditor() {
   setState('editor');
   hideOverlay();
-  cameraX = -DW * 0.2; // Start slightly off-screen
+  cameraX = -DW * 0.2;
   editorTool = 'spike';
   
-  // Update UI buttons
   document.querySelectorAll('.tool-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tool === editorTool);
   });
@@ -1361,7 +1431,6 @@ function handleEditorClick(e) {
   const levelX = mouseX + cameraX;
   const levelY = groundY - mouseY;
   
-  // Snap to grid
   const snapX = Math.round(levelX / 46) * 46;
   const snapY = Math.round(levelY / 46) * 46;
 
@@ -1369,7 +1438,7 @@ function handleEditorClick(e) {
     for (let i = customLevel.defs.length - 1; i >= 0; i--) {
       const d = customLevel.defs[i];
       const objX = d[1];
-      const objY = (d[0] === 's' || d[0] === 'cs' || d[0] === 'b' || d[0] === 'p') ? (d[0] === 'cs' ? ceilingY : groundY - (d[2] || 0)) : groundY - d[2];
+      const objY = (d[0] === 's' || d[0] === 'cs' || d[0] === 'b' || d[0] === 'p' || d[0] === 'pad') ? (d[0] === 'cs' ? ceilingY : groundY - (d[2] || 0)) : groundY - d[2];
       
       let ex = Math.abs(levelX - objX) < 40;
       let ey = Math.abs(mouseY - (groundY - objY)) < 40 || Math.abs(mouseY - objY) < 40;
@@ -1383,6 +1452,9 @@ function handleEditorClick(e) {
       } else if (d[0] === 'c') {
          ex = levelX > d[1] - 20 && levelX < d[1] + 30 + 20;
          ey = mouseY > groundY - d[2] - 20 && mouseY < groundY - d[2] + 20;
+      } else if (d[0] === 'pad') {
+         ex = levelX > d[1] - 20 && levelX < d[1] + 46 + 20;
+         ey = mouseY > groundY - 30 && mouseY < groundY + 20;
       }
 
       if (ex && ey) {
@@ -1393,12 +1465,13 @@ function handleEditorClick(e) {
     return;
   }
 
-  if (snapX < 0) return; // Don't place behind start
+  if (snapX < 0) return;
 
   let def = null;
   if (editorTool === 'spike') def = ['s', snapX];
   else if (editorTool === 'ceilspike') def = ['cs', snapX];
   else if (editorTool === 'block') def = ['b', snapX, Math.max(0, snapY), 46, 46];
+  else if (editorTool === 'pad') def = ['pad', snapX];
   else if (editorTool === 'portal_ship') def = ['p', snapX, 'ship'];
   else if (editorTool === 'portal_ufo') def = ['p', snapX, 'ufo'];
   else if (editorTool === 'portal_spider') def = ['p', snapX, 'spider'];
@@ -1406,8 +1479,7 @@ function handleEditorClick(e) {
   else if (editorTool === 'coin') def = ['c', snapX, Math.max(0, snapY)];
 
   if (def) {
-    // Prevent overlapping exact duplicates for spikes/portals
-    if (def[0] === 's' || def[0] === 'cs' || def[0] === 'p') {
+    if (def[0] === 's' || def[0] === 'cs' || def[0] === 'p' || def[0] === 'pad') {
       const exists = customLevel.defs.some(d => d[0] === def[0] && d[1] === def[1]);
       if (exists) return;
     }
@@ -1418,46 +1490,27 @@ function handleEditorClick(e) {
 
 function saveCustomLevel() {
   try {
-    // Dynamically calculate the level length based on furthest object
     let maxX = 4000;
     for (let def of customLevel.defs) { if (def[1] > maxX) maxX = def[1]; }
     customLevel.length = maxX + 1000;
-
     localStorage.setItem('cubedash_custom_level', JSON.stringify(customLevel));
-    
-    const idx = LEVELS.findIndex(l => l.name === 'CUSTOM');
-    if (idx !== -1) {
-      LEVELS[idx] = customLevel;
-    } else {
-      customLevel.objects = parseDefs(customLevel.defs);
-      LEVELS.push(customLevel);
-    }
-    LEVELS[LEVELS.length - 1].objects = parseDefs(customLevel.defs);
   } catch(e) {}
 }
 
 function testCustomLevel() {
   saveCustomLevel();
-  const idx = LEVELS.findIndex(l => l.name === 'CUSTOM');
-  if (idx !== -1) {
-    startLevel(idx);
-  }
+  startLevel(-1);
 }
 
-// Editor Input Listeners
 canvas.addEventListener('mousedown', (e) => {
   if (state !== 'editor') return;
   e.preventDefault();
-  
   if (e.button === 2 || e.button === 1) {
-    isDragging = true;
-    lastMouseX = e.clientX;
-    dragStartCamX = cameraX;
+    isDragging = true; lastMouseX = e.clientX; dragStartCamX = cameraX;
   } else if (e.button === 0) {
     handleEditorClick(e);
   }
 });
-
 canvas.addEventListener('mousemove', (e) => {
   if (state !== 'editor') return;
   if (isDragging) {
@@ -1466,13 +1519,9 @@ canvas.addEventListener('mousemove', (e) => {
     if (cameraX < -DW * 0.5) cameraX = -DW * 0.5;
   }
 });
-
 canvas.addEventListener('mouseup', () => { isDragging = false; });
 canvas.addEventListener('mouseleave', () => { isDragging = false; });
-
-canvas.addEventListener('contextmenu', (e) => {
-  if (state === 'editor') e.preventDefault();
-});
+canvas.addEventListener('contextmenu', (e) => { if (state === 'editor') e.preventDefault(); });
 
 document.querySelectorAll('.tool-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -1480,6 +1529,13 @@ document.querySelectorAll('.tool-btn').forEach(btn => {
     document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
   });
+});
+
+document.getElementById('btnEditorDeleteAll').addEventListener('click', () => {
+  if (confirm('Are you sure you want to delete ALL objects in this level?')) {
+    customLevel.defs = [];
+    beep(300, 0.2, 'sawtooth', 0.05, 100);
+  }
 });
 
 document.getElementById('btnEditorTest').addEventListener('click', testCustomLevel);
@@ -1500,10 +1556,11 @@ window.addEventListener('keydown', (e) => {
 const levelGrid = document.getElementById('levelGrid');
 function renderLevelGrid() {
   levelGrid.innerHTML = '';
+  
+  // Render 30 base levels
   for (let i = 0; i < LEVELS.length; i++) {
     const lv = LEVELS[i]; 
-    const isCustom = lv.name === 'CUSTOM';
-    const isUnlocked = i <= unlocked || isCustom; 
+    const isUnlocked = i <= unlocked; 
     const best = getBest(i);
     const card = document.createElement('button');
     card.className = 'levelCard' + (isUnlocked ? '' : ' locked'); card.disabled = !isUnlocked;
@@ -1516,6 +1573,13 @@ function renderLevelGrid() {
     if (isUnlocked) card.addEventListener('click', () => startLevel(i));
     levelGrid.appendChild(card);
   }
+
+  // Render Custom level slot (always unlocked)
+  const card = document.createElement('button');
+  card.className = 'levelCard';
+  card.innerHTML = '<span class="lvTop"><span class="lvNum">XX</span><span class="lvBest">—</span></span><span class="lvName">CUSTOM</span><span class="lvDiff" style="color:' + DIFF_COLORS.CUSTOM + '">CUSTOM</span>';
+  card.addEventListener('click', () => startLevel(-1));
+  levelGrid.appendChild(card);
 }
 function openLevels(from) { levelsReturn = from; renderLevelGrid(); showScreen('levels'); initAudio(); beep(600, 0.06, 'square', 0.03, 720); }
 
@@ -1538,8 +1602,13 @@ function renderSkinGrid() {
     for (let m of modes) {
       const sq = document.createElement('div');
       sq.className = 'skin-sq ' + m;
-      sq.style.backgroundColor = sk.c[m].p;
-      sq.style.borderColor = sk.c[m].s;
+      if (sk.isRgb) {
+        sq.style.background = 'linear-gradient(45deg, #ff0000, #00ff00, #0000ff)';
+        sq.style.borderColor = '#fff';
+      } else {
+        sq.style.backgroundColor = sk.c[m].p;
+        sq.style.borderColor = sk.c[m].s;
+      }
       preview.appendChild(sq);
     }
     card.appendChild(preview);
@@ -1586,6 +1655,14 @@ document.getElementById('btnToggleSfx').addEventListener('click', () => {
   settings.sfx = !settings.sfx; saveSettings(); updateSettingsUI();
   if (settings.sfx) beep(600, 0.1, 'square', 0.05, 800);
 });
+
+document.getElementById('btnResetProgress').addEventListener('click', () => {
+  if (confirm('Are you sure you want to delete ALL progress? This includes levels, coins, and skins.')) {
+    localStorage.clear();
+    location.reload();
+  }
+});
+
 document.getElementById('btnSettings').addEventListener('click', () => { updateSettingsUI(); showScreen('settings'); });
 document.getElementById('btnSettingsBack').addEventListener('click', () => { goMenu(); });
 
@@ -1626,16 +1703,10 @@ function press() {
     player.vy = UFO_JUMP_V; beep(600 + Math.random() * 50, 0.08, 'sine', 0.04, 900);
   } else if (player.mode === 'spider' && !held) {
     if (player.y > (groundY + ceilingY) / 2) {
-      player.y = ceilingY;
-      player.vy = 0;
-      player.rot = Math.PI;
-      player.onGround = true;
+      player.y = ceilingY; player.vy = 0; player.rot = Math.PI; player.onGround = true;
       beep(400, 0.1, 'square', 0.05, 800);
     } else {
-      player.y = groundY - SIZE;
-      player.vy = 0;
-      player.rot = 0;
-      player.onGround = true;
+      player.y = groundY - SIZE; player.vy = 0; player.rot = 0; player.onGround = true;
       beep(400, 0.1, 'square', 0.05, 200);
     }
   }
