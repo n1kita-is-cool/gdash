@@ -682,14 +682,24 @@ function updateBestLine() {
   document.getElementById('coinLine').textContent = 'COINS: ' + totalCoins;
 }
 
-// Load Custom Level
+// Load Custom Level safely
 try {
   const saved = localStorage.getItem('cubedash_custom_level');
   if (saved) {
     customLevel = JSON.parse(saved);
-    // Insert custom level at the end
+    customLevel.name = 'CUSTOM'; // Ensure name matches
+    
+    // Ensure objects are parsed and length is correct
+    customLevel.objects = parseDefs(customLevel.defs);
+    let maxX = 4000;
+    for (let def of customLevel.defs) { if (def[1] > maxX) maxX = def[1]; }
+    customLevel.length = maxX + 1000;
+
+    // Remove any existing custom level to prevent duplicates
+    const existingIdx = LEVELS.findIndex(l => l.name === 'CUSTOM');
+    if (existingIdx !== -1) LEVELS.splice(existingIdx, 1);
+    
     LEVELS.push(customLevel);
-    LEVELS[LEVELS.length - 1].objects = parseDefs(customLevel.defs);
   }
 } catch(e) {}
 
@@ -817,13 +827,27 @@ function resetPlayer() {
 
 function loadLevel(i) {
   currentLevel = i; const lv = LEVELS[i];
+  if (lv.defs && !lv.objects) lv.objects = parseDefs(lv.defs);
   OBJS = lv.objects.map(o => ({...o})); // Clone to reset collected coins
   LEVEL_END = lv.length; theme = THEMES[lv.theme] || THEMES.purple; levelCoins = 0;
 }
 
 function startLevel(i) {
-  initAudio(); i = clampInt(i, 0, LEVELS.length - 1); if (i > unlocked) return;
-  loadLevel(i); hideOverlay(); attempts = 1; resetPlayer(); setState('playing'); syncClock(); startMusic();
+  initAudio();
+  i = clampInt(i, 0, LEVELS.length - 1);
+  const lv = LEVELS[i];
+  const isCustom = lv.name === 'CUSTOM';
+  
+  // Bypass unlock check for custom level
+  if (i > unlocked && !isCustom) return; 
+  
+  loadLevel(i); 
+  hideOverlay(); 
+  attempts = 1; 
+  resetPlayer(); 
+  setState('playing'); 
+  syncClock(); 
+  startMusic();
   beep(660, 0.09, 'square', 0.05, 990);
 }
 function goMenu() {
@@ -1231,7 +1255,6 @@ function render() {
   ctx.save(); ctx.scale(scale, scale);
   
   if (state === 'editor') {
-    // Editor Rendering
     drawBackground();
     
     // Draw Grid
@@ -1253,7 +1276,6 @@ function render() {
     // Draw Custom Objects
     const tempOBJS = customLevel.defs.map(d => parseDefs([d])[0]);
     for (let i = 0; i < tempOBJS.length; i++) {
-       // Draw objects using standard drawObjects logic
        const o = tempOBJS[i];
        const bx = o.x - cameraX; 
        const byBottom = groundY - o.y; 
@@ -1306,7 +1328,6 @@ function render() {
     ctx.restore();
 
   } else {
-    // Normal Game Rendering
     if (shake > 0.4) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     drawBackground(); drawGround(); drawFinish(); drawObjects(); drawParticles();
     if (state !== 'dead') drawPlayer();
@@ -1345,14 +1366,11 @@ function handleEditorClick(e) {
   const snapY = Math.round(levelY / 46) * 46;
 
   if (editorTool === 'erase') {
-    // Find and remove object near click
     for (let i = customLevel.defs.length - 1; i >= 0; i--) {
       const d = customLevel.defs[i];
-      // Simple distance check for erasing
       const objX = d[1];
       const objY = (d[0] === 's' || d[0] === 'cs' || d[0] === 'b' || d[0] === 'p') ? (d[0] === 'cs' ? ceilingY : groundY - (d[2] || 0)) : groundY - d[2];
       
-      // Check bounding box overlap
       let ex = Math.abs(levelX - objX) < 40;
       let ey = Math.abs(mouseY - (groundY - objY)) < 40 || Math.abs(mouseY - objY) < 40;
       
@@ -1400,16 +1418,21 @@ function handleEditorClick(e) {
 
 function saveCustomLevel() {
   try {
+    // Dynamically calculate the level length based on furthest object
+    let maxX = 4000;
+    for (let def of customLevel.defs) { if (def[1] > maxX) maxX = def[1]; }
+    customLevel.length = maxX + 1000;
+
     localStorage.setItem('cubedash_custom_level', JSON.stringify(customLevel));
-    // Update in memory
+    
     const idx = LEVELS.findIndex(l => l.name === 'CUSTOM');
     if (idx !== -1) {
       LEVELS[idx] = customLevel;
-      LEVELS[idx].objects = parseDefs(customLevel.defs);
     } else {
+      customLevel.objects = parseDefs(customLevel.defs);
       LEVELS.push(customLevel);
-      LEVELS[LEVELS.length - 1].objects = parseDefs(customLevel.defs);
     }
+    LEVELS[LEVELS.length - 1].objects = parseDefs(customLevel.defs);
   } catch(e) {}
 }
 
@@ -1426,7 +1449,6 @@ canvas.addEventListener('mousedown', (e) => {
   if (state !== 'editor') return;
   e.preventDefault();
   
-  // Right click to drag/pan, left click to place
   if (e.button === 2 || e.button === 1) {
     isDragging = true;
     lastMouseX = e.clientX;
@@ -1448,12 +1470,10 @@ canvas.addEventListener('mousemove', (e) => {
 canvas.addEventListener('mouseup', () => { isDragging = false; });
 canvas.addEventListener('mouseleave', () => { isDragging = false; });
 
-// Prevent context menu in editor
 canvas.addEventListener('contextmenu', (e) => {
   if (state === 'editor') e.preventDefault();
 });
 
-// Tool Buttons
 document.querySelectorAll('.tool-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     editorTool = btn.dataset.tool;
@@ -1468,7 +1488,6 @@ document.getElementById('btnEditorExit').addEventListener('click', () => {
   goMenu();
 });
 
-// Keyboard controls for editor panning
 window.addEventListener('keydown', (e) => {
   if (state !== 'editor') return;
   if (e.code === 'ArrowRight') { cameraX += 200; }
@@ -1482,7 +1501,10 @@ const levelGrid = document.getElementById('levelGrid');
 function renderLevelGrid() {
   levelGrid.innerHTML = '';
   for (let i = 0; i < LEVELS.length; i++) {
-    const lv = LEVELS[i]; const isUnlocked = i <= unlocked; const best = getBest(i);
+    const lv = LEVELS[i]; 
+    const isCustom = lv.name === 'CUSTOM';
+    const isUnlocked = i <= unlocked || isCustom; 
+    const best = getBest(i);
     const card = document.createElement('button');
     card.className = 'levelCard' + (isUnlocked ? '' : ' locked'); card.disabled = !isUnlocked;
     const num = String(i + 1).padStart(2, '0');
@@ -1603,16 +1625,13 @@ function press() {
   if (player.mode === 'ufo' && !held) {
     player.vy = UFO_JUMP_V; beep(600 + Math.random() * 50, 0.08, 'sine', 0.04, 900);
   } else if (player.mode === 'spider' && !held) {
-    // Pure opposite side teleport
     if (player.y > (groundY + ceilingY) / 2) {
-      // Currently lower half -> teleport to ceiling
       player.y = ceilingY;
       player.vy = 0;
       player.rot = Math.PI;
       player.onGround = true;
       beep(400, 0.1, 'square', 0.05, 800);
     } else {
-      // Currently upper half -> teleport to floor
       player.y = groundY - SIZE;
       player.vy = 0;
       player.rot = 0;
