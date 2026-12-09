@@ -65,11 +65,12 @@
   }
 
   .screen { display: none; position: relative; z-index: 2; width: 100%; max-width: 440px; margin: auto; }
-  #overlay[data-screen="menu"]   .screen[data-screen="menu"],
-  #overlay[data-screen="levels"] .screen[data-screen="levels"],
-  #overlay[data-screen="how"]    .screen[data-screen="how"],
-  #overlay[data-screen="pause"]  .screen[data-screen="pause"],
-  #overlay[data-screen="win"]    .screen[data-screen="win"] { display: block; }
+  #overlay[data-screen="menu"]     .screen[data-screen="menu"],
+  #overlay[data-screen="levels"]   .screen[data-screen="levels"],
+  #overlay[data-screen="how"]      .screen[data-screen="how"],
+  #overlay[data-screen="pause"]    .screen[data-screen="pause"],
+  #overlay[data-screen="win"]      .screen[data-screen="win"],
+  #overlay[data-screen="settings"] .screen[data-screen="settings"] { display: block; }
 
   .screen { animation: pop .3s cubic-bezier(.2,.9,.3,1.2); }
   @keyframes pop {
@@ -224,8 +225,36 @@
   }
   .btn.ghost:hover { background: rgba(34,211,238,.12); box-shadow: inset 0 0 0 2px rgba(34,211,238,.7); }
 
+  .btn.active {
+    background: rgba(34,211,238,.2);
+    box-shadow: inset 0 0 0 2px #22d3ee;
+  }
+
   .btn:hover  { transform: translateY(-2px); }
   .btn:active { transform: translateY(1px) scale(.98); }
+
+  /* ══════════ SETTINGS TOGGLES ══════════ */
+  .setting-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px; background: rgba(255,255,255,0.03);
+    padding: 14px 18px; border-radius: 14px;
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.1);
+  }
+  .setting-label {
+    color: #e0f2fe; font-size: 14px; font-weight: 700; letter-spacing: 2px;
+  }
+  .toggle-btn {
+    font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: 2px;
+    padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .toggle-btn.on {
+    background: #22d3ee; color: #041016;
+    box-shadow: 0 0 12px rgba(34,211,238,0.6);
+  }
+  .toggle-btn.off {
+    background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.4);
+  }
 
   @media (max-height: 640px) {
     h1 { font-size: clamp(30px, 8vw, 46px); }
@@ -256,6 +285,7 @@
     <button class="btn primary" id="btnPlay">PLAY</button>
     <button class="btn ghost" id="btnLevels">LEVELS</button>
     <button class="btn ghost" id="btnHow">HOW TO PLAY</button>
+    <button class="btn ghost" id="btnSettings">SETTINGS</button>
   </div>
 
   <!-- LEVEL SELECT -->
@@ -279,6 +309,23 @@
       <li>Clear a level to unlock the <b class="cyan">next one</b></li>
     </ul>
     <button class="btn ghost" id="btnBack">BACK</button>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" data-screen="settings">
+    <h2>SETTINGS</h2>
+    <p class="sub">Customize your experience.</p>
+    
+    <div class="setting-row">
+      <span class="setting-label">MUSIC</span>
+      <button class="toggle-btn on" id="btnToggleMusic">ON</button>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">SOUND FX</span>
+      <button class="toggle-btn on" id="btnToggleSfx">ON</button>
+    </div>
+
+    <button class="btn ghost" id="btnSettingsBack" style="margin-top: 20px;">BACK</button>
   </div>
 
   <!-- PAUSE -->
@@ -369,10 +416,6 @@ const THEMES = {
 
 /* ══════════════════════════════════════════════════════════
    LEVEL DEFINITIONS
-   ['s', x]                 → ground spike
-   ['cs', x]                → ceiling spike
-   ['b', x, base, w, h]     → block
-   ['p', x, mode]           → portal ('ship', 'cube', or 'ufo')
    ══════════════════════════════════════════════════════════ */
 const LEVELS = [
   {
@@ -380,6 +423,7 @@ const LEVELS = [
     diff: 'EASY',
     theme: 'purple',
     length: 5200,
+    bpm: 120,
     defs: [
       ['s', 900],
       ['s', 1400],
@@ -396,6 +440,7 @@ const LEVELS = [
     diff: 'NORMAL',
     theme: 'ocean',
     length: 6400,
+    bpm: 130,
     defs: [
       ['s', 850],
       ['s', 1250], ['s', 1296],
@@ -420,6 +465,7 @@ const LEVELS = [
     diff: 'HARD',
     theme: 'ember',
     length: 7000,
+    bpm: 140,
     defs: [
       ['s', 800], ['s', 846],
       ['s', 1300],
@@ -448,6 +494,7 @@ const LEVELS = [
     diff: 'INSANE',
     theme: 'toxic',
     length: 7600,
+    bpm: 145,
     defs: [
       ['s', 800], ['s', 846], ['s', 892],
       ['s', 1350],
@@ -480,6 +527,7 @@ const LEVELS = [
     diff: 'HARD',
     theme: 'sky',
     length: 8000,
+    bpm: 135,
     defs: [
       ['s', 800], ['s', 900], ['s', 1000],
       // UFO section
@@ -518,6 +566,7 @@ const LEVELS = [
     diff: 'INSANE',
     theme: 'void',
     length: 9000,
+    bpm: 150,
     defs: [
       ['s', 800], ['s', 846],
       // Ship -> UFO -> Cube combo
@@ -564,6 +613,7 @@ const LEVELS = [
     diff: 'HARD',
     theme: 'blood',
     length: 8500,
+    bpm: 140,
     defs: [
       ['s', 800], ['s', 850], ['s', 900],
       // Heavy ship section
@@ -600,6 +650,7 @@ const LEVELS = [
     diff: 'INSANE',
     theme: 'ember',
     length: 7500,
+    bpm: 155,
     defs: [
       ['s', 700], ['s', 746], ['s', 792],
       ['s', 1200], ['s', 1246],
@@ -634,6 +685,7 @@ const LEVELS = [
     diff: 'INSANE',
     theme: 'void',
     length: 10000,
+    bpm: 160,
     defs: [
       ['s', 800], ['s', 846],
       // Chaos 1: Ship
@@ -721,9 +773,19 @@ const player = { x: 0, y: 0, vy: 0, rot: 0, onGround: true, mode: 'cube', spinTa
 const particles = [];
 
 /* ══════════════════════════════════════════════════════════
-   SAVE DATA
+   SAVE DATA (Settings & Progress)
    ══════════════════════════════════════════════════════════ */
 function clampInt(v, lo, hi) { v = v | 0; return v < lo ? lo : v > hi ? hi : v; }
+
+let settings = { music: true, sfx: true };
+try {
+  const s = JSON.parse(localStorage.getItem('cubedash_settings'));
+  if (s) settings = { ...settings, ...s };
+} catch (e) {}
+
+function saveSettings() {
+  try { localStorage.setItem('cubedash_settings', JSON.stringify(settings)); } catch (e) {}
+}
 
 let unlocked = 0;
 try { unlocked = parseInt(localStorage.getItem('cubedash_unlocked') || '0', 10) || 0; } catch (e) { unlocked = 0; }
@@ -754,17 +816,22 @@ function updateBestLine() {
 }
 
 /* ══════════════════════════════════════════════════════════
-   AUDIO
+   AUDIO ENGINE (SFX + MUSIC)
    ══════════════════════════════════════════════════════════ */
 let actx = null;
+
 function initAudio() {
   if (!actx) {
-    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+    try { 
+      actx = new (window.AudioContext || window.webkitAudioContext)(); 
+      setupMusicGain();
+    } catch (e) { actx = null; }
   }
   if (actx && actx.state === 'suspended') actx.resume();
 }
+
 function beep(freq, dur, type = 'square', vol = 0.05, slideTo = null) {
-  if (!actx) return;
+  if (!actx || !settings.sfx) return;
   const t0 = actx.currentTime;
   const osc = actx.createOscillator();
   const gain = actx.createGain();
@@ -775,6 +842,136 @@ function beep(freq, dur, type = 'square', vol = 0.05, slideTo = null) {
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   osc.connect(gain); gain.connect(actx.destination);
   osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+
+// ── MUSIC SYNTH ──
+let musicGain = null;
+let musicTimer = null;
+let nextNoteTime = 0.0;
+let current16thNote = 0;
+const lookahead = 25.0; // ms
+const scheduleAheadTime = 0.1; // s
+
+function setupMusicGain() {
+  if (!actx || musicGain) return;
+  musicGain = actx.createGain();
+  musicGain.gain.value = 0.0; // Start silent, fade in when playing
+  musicGain.connect(actx.destination);
+}
+
+function startMusic() {
+  if (!actx || !settings.music || state !== 'playing') return;
+  setupMusicGain();
+  
+  // Ramp up volume
+  musicGain.gain.setValueAtTime(0.0, actx.currentTime);
+  musicGain.gain.linearRampToValueAtTime(0.15, actx.currentTime + 0.5);
+
+  current16thNote = 0;
+  nextNoteTime = actx.currentTime + 0.05;
+  
+  if (musicTimer) clearInterval(musicTimer);
+  musicTimer = setInterval(scheduler, lookahead);
+}
+
+function stopMusic() {
+  if (!musicGain || !actx) return;
+  // Ramp down volume
+  musicGain.gain.setValueAtTime(musicGain.gain.value, actx.currentTime);
+  musicGain.gain.linearRampToValueAtTime(0.0, actx.currentTime + 0.3);
+  
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+}
+
+function scheduler() {
+  if (!actx || !musicGain) return;
+  
+  const lv = LEVELS[currentLevel];
+  const bpm = lv ? lv.bpm : 120;
+  const secondsPer16thNote = (60.0 / bpm) / 4;
+
+  while (nextNoteTime < actx.currentTime + scheduleAheadTime) {
+    scheduleNote(current16thNote, nextNoteTime);
+    nextNoteTime += secondsPer16thNote;
+    current16thNote = (current16thNote + 1) % 16;
+  }
+}
+
+function scheduleNote(beatNumber, time) {
+  if (!musicGain) return;
+
+  // Kick (beats 1, 5, 9, 13)
+  if (beatNumber % 4 === 0) {
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.frequency.setValueAtTime(150, time);
+    osc.frequency.exponentialRampToValueAtTime(50, time + 0.1);
+    gain.gain.setValueAtTime(0.8, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(time); osc.stop(time + 0.15);
+  }
+
+  // Snare (beats 5, 13)
+  if (beatNumber === 4 || beatNumber === 12) {
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(200, time);
+    gain.gain.setValueAtTime(0.4, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(time); osc.stop(time + 0.2);
+  }
+
+  // Hi-hat (every 16th note, quieter)
+  const hatOsc = actx.createOscillator();
+  const hatGain = actx.createGain();
+  hatOsc.type = 'square';
+  hatOsc.frequency.setValueAtTime(10000, time);
+  hatGain.gain.setValueAtTime(0.05, time);
+  hatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+  hatOsc.connect(hatGain); hatGain.connect(musicGain);
+  hatOsc.start(time); hatOsc.stop(time + 0.05);
+
+  // Bassline (syncopated)
+  if (beatNumber % 2 === 0) {
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    const freq = (beatNumber % 4 === 0) ? 65.41 : 55.00; // C2, A1
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+    
+    // Simple lowpass filter
+    const filter = actx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(400, time);
+
+    gain.gain.setValueAtTime(0.2, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+    osc.connect(filter); filter.connect(gain); gain.connect(musicGain);
+    osc.start(time); osc.stop(time + 0.25);
+  }
+
+  // Lead arp (harder levels get more notes)
+  const lv = LEVELS[currentLevel];
+  if (lv && lv.diff !== 'EASY') {
+    if (beatNumber % 4 === 2 || beatNumber % 8 === 7) {
+      const osc = actx.createOscillator();
+      const gain = actx.createGain();
+      const notes = [523.25, 587.33, 659.25, 783.99]; // C5, D5, E5, G5
+      const freq = notes[beatNumber % 4];
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, time);
+      gain.gain.setValueAtTime(0.08, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+      osc.connect(gain); gain.connect(musicGain);
+      osc.start(time); osc.stop(time + 0.15);
+    }
+  }
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -869,11 +1066,13 @@ function startLevel(i) {
   resetPlayer();
   setState('playing');
   syncClock();
+  startMusic();
   beep(660, 0.09, 'square', 0.05, 990);
 }
 
 function goMenu() {
   setState('menu');
+  stopMusic();
   resetPlayer();
   updateBestLine();
   showScreen('menu');
@@ -883,6 +1082,7 @@ function goMenu() {
 function pauseGame() {
   if (state !== 'playing') return;
   setState('paused');
+  stopMusic();
   held = false;
   const lv = LEVELS[currentLevel];
   document.getElementById('pauseSub').textContent =
@@ -896,12 +1096,14 @@ function resumeGame() {
   hideOverlay();
   setState('playing');
   syncClock();
+  startMusic();
   beep(520, 0.08, 'square', 0.04, 780);
 }
 
 function die() {
   if (state !== 'playing') return;
   setState('dead');
+  stopMusic();
   deathTimer = 0;
   shake = 26;
   attempts++;
@@ -916,6 +1118,7 @@ function die() {
 function win() {
   if (state !== 'playing') return;
   setState('won');
+  stopMusic();
   saveBest(currentLevel, 100);
 
   const hasNext = currentLevel + 1 < LEVELS.length;
@@ -968,7 +1171,12 @@ function step(dt) {
 
   if (state === 'dead') {
     deathTimer += dt;
-    if (deathTimer > 0.5) { resetPlayer(); setState('playing'); syncClock(); }
+    if (deathTimer > 0.5) { 
+      resetPlayer(); 
+      setState('playing'); 
+      syncClock(); 
+      startMusic();
+    }
     return;
   }
   if (state !== 'playing') return;
@@ -1626,6 +1834,46 @@ function openLevels(from) {
 }
 
 /* ══════════════════════════════════════════════════════════
+   SETTINGS WIRING
+   ══════════════════════════════════════════════════════════ */
+function updateSettingsUI() {
+  const btnMusic = document.getElementById('btnToggleMusic');
+  const btnSfx = document.getElementById('btnToggleSfx');
+
+  btnMusic.textContent = settings.music ? 'ON' : 'OFF';
+  btnMusic.className = 'toggle-btn ' + (settings.music ? 'on' : 'off');
+
+  btnSfx.textContent = settings.sfx ? 'ON' : 'OFF';
+  btnSfx.className = 'toggle-btn ' + (settings.sfx ? 'on' : 'off');
+}
+
+document.getElementById('btnToggleMusic').addEventListener('click', () => {
+  settings.music = !settings.music;
+  saveSettings();
+  updateSettingsUI();
+  if (settings.music && state === 'playing') {
+    startMusic();
+  } else if (!settings.music) {
+    stopMusic();
+  }
+});
+
+document.getElementById('btnToggleSfx').addEventListener('click', () => {
+  settings.sfx = !settings.sfx;
+  saveSettings();
+  updateSettingsUI();
+  if (settings.sfx) beep(600, 0.1, 'square', 0.05, 800);
+});
+
+document.getElementById('btnSettings').addEventListener('click', () => {
+  updateSettingsUI();
+  showScreen('settings');
+});
+document.getElementById('btnSettingsBack').addEventListener('click', () => {
+  goMenu();
+});
+
+/* ══════════════════════════════════════════════════════════
    MENU WIRING
    ══════════════════════════════════════════════════════════ */
 document.getElementById('btnPlay').addEventListener('click', () => startLevel(unlocked));
@@ -1697,7 +1945,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (state === 'playing') pauseGame();
     else if (state === 'paused') resumeGame();
-    else if (currentScreen === 'how' || currentScreen === 'levels') { updateBestLine(); showScreen('menu'); }
+    else if (currentScreen === 'how' || currentScreen === 'levels' || currentScreen === 'settings') { 
+      updateBestLine(); 
+      goMenu(); 
+    }
   }
 }, { passive: false });
 
@@ -1749,6 +2000,7 @@ loadLevel(0);
 resetPlayer();
 updateBestLine();
 renderLevelGrid();
+updateSettingsUI();
 requestAnimationFrame((t) => { lastT = t; loop(t); });
 
 })();
