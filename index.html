@@ -1,56 +1,341 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Work in Progress</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Work In Progress - Geometry Dash Theme</title>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    body {
+    * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    body {
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-family: 'Orbitron', sans-serif;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #f4f4f9;
-      color: #333;
+      background: #001a4d;
+      animation: bgPulse 6s infinite alternate;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Background Color Shift (Like Geometry Dash level triggers) */
+    @keyframes bgPulse {
+      0% { background-color: #001f5c; }
+      33% { background-color: #1a004d; }
+      66% { background-color: #00334d; }
+      100% { background-color: #330033; }
+    }
+
+    /* Scrolling Background Grid */
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(0, 255, 255, 0.12) 2px, transparent 2px),
+        linear-gradient(to bottom, rgba(0, 255, 255, 0.12) 2px, transparent 2px);
+      background-size: 60px 60px;
+      animation: scrollGrid 1.5s linear infinite;
+      z-index: 1;
+    }
+
+    @keyframes scrollGrid {
+      0% { background-position: 0 0; }
+      100% { background-position: -60px 0; }
+    }
+
+    /* Floating Background Geometric Blocks */
+    .bg-block {
+      position: absolute;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.04);
+      z-index: 2;
+      animation: floatLeft linear infinite;
+    }
+
+    @keyframes floatLeft {
+      0% { transform: translateX(110vw) rotate(0deg); }
+      100% { transform: translateX(-20vw) rotate(180deg); }
+    }
+
+    /* Flashing Neon Corner Glows */
+    .pulse-ring {
+      position: absolute;
+      width: 350px;
+      height: 350px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 255, 204, 0.35) 0%, transparent 70%);
+      animation: beatFlash 0.6s infinite alternate;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .pulse-ring.left { top: -100px; left: -100px; }
+    .pulse-ring.right { bottom: -100px; right: -100px; animation-delay: 0.3s; }
+
+    @keyframes beatFlash {
+      0% { transform: scale(0.8); opacity: 0.3; }
+      100% { transform: scale(1.3); opacity: 0.9; }
+    }
+
+    /* Main Center UI Container */
+    .center-box {
+      position: relative;
+      z-index: 10;
       text-align: center;
+      padding: 2rem;
+      transform: translateY(-40px);
     }
-    .container {
-      max-width: 500px;
-      padding: 40px 20px;
-      background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+    /* Classic GD Gold/Green Beveled Title */
+    .gd-title {
+      font-size: clamp(2.2rem, 6vw, 4.8rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      background: linear-gradient(180deg, #fff700 0%, #ff9900 50%, #ff3300 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 3px #000;
+      filter: drop-shadow(0 6px 0 #000) drop-shadow(0 0 20px rgba(255, 200, 0, 0.8));
+      animation: titleBounce 0.6s infinite alternate ease-in-out;
     }
-    h1 {
-      margin-top: 0;
-      font-size: 2rem;
-      color: #111;
+
+    @keyframes titleBounce {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.06); }
     }
-    p {
-      font-size: 1.1rem;
-      line-height: 1.6;
-      color: #666;
+
+    /* Flashing Subtitle */
+    .gd-subtitle {
+      margin-top: 12px;
+      font-size: clamp(1rem, 2.5vw, 1.5rem);
+      color: #00ffff;
+      text-shadow: 2px 2px 0 #000, 0 0 12px #00ffff;
+      letter-spacing: 2px;
+      animation: neonBlink 0.8s infinite alternate;
     }
-    .badge {
-      display: inline-block;
-      padding: 6px 12px;
-      margin-bottom: 16px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #856404;
-      background-color: #fff3cd;
-      border-radius: 20px;
+
+    @keyframes neonBlink {
+      0% { opacity: 0.35; text-shadow: 2px 2px 0 #000; }
+      100% { opacity: 1; text-shadow: 2px 2px 0 #000, 0 0 18px #00ffff, 0 0 30px #00ffff; }
+    }
+
+    /* Progress Bar (Like GD Level Loading Bar) */
+    .progress-container {
+      width: min(460px, 85vw);
+      height: 28px;
+      margin: 25px auto 0;
+      background: #000;
+      border: 4px solid #fff;
+      border-radius: 6px;
+      box-shadow: 0 5px 0 #000, 0 0 15px rgba(0, 255, 100, 0.6);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 65%;
+      background: linear-gradient(90deg, #00ff44, #aaff00, #00ff44);
+      background-size: 200% 100%;
+      animation: barMove 2s linear infinite, barPulse 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes barMove {
+      0% { background-position: 0% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    @keyframes barPulse {
+      0% { width: 35%; }
+      100% { width: 88%; }
+    }
+
+    /* Gameplay Stage at Bottom */
+    .ground {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 110px;
+      background: linear-gradient(180deg, #0044cc 0%, #001a4d 100%);
+      border-top: 4px solid #ffffff;
+      box-shadow: 0 -4px 20px rgba(0, 255, 255, 0.7);
+      z-index: 8;
+      overflow: hidden;
+    }
+
+    /* Scrolling Ground Tiles */
+    .ground-tiles {
+      width: 200%;
+      height: 100%;
+      background-image: 
+        linear-gradient(45deg, rgba(255,255,255,0.12) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.12) 25%, transparent 25%);
+      background-size: 55px 55px;
+      animation: groundScroll 0.45s linear infinite;
+    }
+
+    @keyframes groundScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-55px); }
+    }
+
+    /* Player Cube */
+    .player-cube {
+      position: absolute;
+      bottom: 110px;
+      left: 22%;
+      width: 52px;
+      height: 52px;
+      background: #ffee00;
+      border: 4px solid #000;
+      box-shadow: inset 0 0 0 4px #00ffff, 0 0 15px rgba(255, 238, 0, 0.8);
+      z-index: 9;
+      animation: cubeJump 1.6s infinite cubic-bezier(0.28, 0.84, 0.42, 1);
+    }
+
+    /* Cute GD Cube Face */
+    .player-cube::before,
+    .player-cube::after {
+      content: '';
+      position: absolute;
+      background: #00ffff;
+      border: 2px solid #000;
+    }
+
+    /* Eyes */
+    .player-cube::before {
+      top: 10px;
+      left: 8px;
+      width: 10px;
+      height: 10px;
+      box-shadow: 18px 0 0 #00ffff, 18px 0 0 2px #000;
+    }
+
+    /* Mouth */
+    .player-cube::after {
+      bottom: 8px;
+      left: 10px;
+      width: 24px;
+      height: 7px;
+    }
+
+    @keyframes cubeJump {
+      0%, 20% {
+        transform: translateY(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-120px) rotate(180deg);
+      }
+      80%, 100% {
+        transform: translateY(0) rotate(360deg);
+      }
+    }
+
+    /* Moving Spikes */
+    .spike-group {
+      position: absolute;
+      bottom: 110px;
+      display: flex;
+      z-index: 9;
+      animation: moveSpike 1.6s linear infinite;
+    }
+
+    .spike {
+      width: 0;
+      height: 0;
+      border-left: 22px solid transparent;
+      border-right: 22px solid transparent;
+      border-bottom: 44px solid #000;
+      position: relative;
+    }
+
+    .spike::after {
+      content: '';
+      position: absolute;
+      top: 7px;
+      left: -16px;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-bottom: 33px solid #ff0055;
+      animation: spikeFlash 0.4s infinite alternate;
+    }
+
+    @keyframes spikeFlash {
+      0% { border-bottom-color: #ff0055; }
+      100% { border-bottom-color: #ff9900; }
+    }
+
+    @keyframes moveSpike {
+      0% { left: 105vw; }
+      100% { left: -120px; }
+    }
+
+    /* Pulsing Jump Orb */
+    .jump-orb {
+      position: absolute;
+      bottom: 210px;
+      right: 18%;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #ffee00;
+      border: 4px solid #fff;
+      box-shadow: 0 0 20px #ffee00, 0 0 35px #ff9900;
+      z-index: 7;
+      animation: orbPulse 0.45s infinite alternate;
+    }
+
+    @keyframes orbPulse {
+      0% { transform: scale(0.85); }
+      100% { transform: scale(1.2); }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <span class="badge">🚧 Under Construction</span>
-    <h1>Work in Progress</h1>
-    <p>We are currently building something new. Please check back soon for updates.</p>
+
+  <!-- Background Grid & Flashing Lights -->
+  <div class="bg-grid"></div>
+  <div class="pulse-ring left"></div>
+  <div class="pulse-ring right"></div>
+
+  <!-- Floating Background Geometry Blocks -->
+  <div class="bg-block" style="width: 70px; height: 70px; top: 15%; animation-duration: 9s;"></div>
+  <div class="bg-block" style="width: 110px; height: 110px; top: 35%; animation-duration: 14s; animation-delay: -4s;"></div>
+  <div class="bg-block" style="width: 50px; height: 50px; top: 60%; animation-duration: 7s; animation-delay: -2s;"></div>
+
+  <!-- Main Center Banner -->
+  <div class="center-box">
+    <h1 class="gd-title">Work In Progress</h1>
+    <p class="gd-subtitle">BUILDING LEVEL... PLEASE STAND BY</p>
+    <div class="progress-container">
+      <div class="progress-fill"></div>
+    </div>
   </div>
+
+  <!-- Pulsing Jump Orb -->
+  <div class="jump-orb"></div>
+
+  <!-- Animated Player Cube & Spikes -->
+  <div class="player-cube"></div>
+  <div class="spike-group">
+    <div class="spike"></div>
+    <div class="spike"></div>
+  </div>
+
+  <!-- Scrolling Ground -->
+  <div class="ground">
+    <div class="ground-tiles"></div>
+  </div>
+
 </body>
 </html>
