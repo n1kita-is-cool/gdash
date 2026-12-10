@@ -28,12 +28,54 @@
     padding:6px 12px;cursor:pointer;font-size:12px;font-family:inherit}
   #toolbar button:hover{background:#232c3d}
   #toolbar button.on{background:#1f6feb;border-color:#4c9bff;color:#fff}
+
+  /* ---------- Title screen ---------- */
+  #titleScreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 45%,#0b0e14cc 0%,#0b0e14f2 70%);
+    z-index:50;transition:opacity .45s ease,visibility .45s}
+  #titleScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+  #titleScreen .panel{text-align:center;padding:38px 54px;border:1px solid #263041;
+    border-radius:18px;background:#12161fcc;backdrop-filter:blur(10px);
+    box-shadow:0 20px 60px #0008}
+  #titleScreen h1{margin:0;font-size:56px;letter-spacing:.22em;color:#7fe3ff;
+    text-shadow:0 0 24px #7fe3ff66;font-weight:700}
+  #titleScreen .sub{margin:6px 0 26px;color:#7c8aa5;letter-spacing:.18em;
+    font-size:11px;text-transform:uppercase}
+  #titleScreen .row{display:flex;gap:10px;justify-content:center;margin-bottom:24px}
+  #titleScreen .row button{background:#1b2230;border:1px solid #2c3648;color:#cfe0ff;
+    border-radius:8px;padding:11px 26px;font-size:14px;font-family:inherit;cursor:pointer;
+    transition:background .15s,border-color .15s}
+  #titleScreen .row button:hover{background:#232c3d;border-color:#4c9bff}
+  #titleScreen .row button.primary{background:#1f6feb;border-color:#4c9bff;color:#fff}
+  #titleScreen .row button.primary:hover{background:#2b7dff}
+  #titleScreen .controls{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;
+    font-size:11px;color:#6d7c96}
+  #titleScreen .controls b{color:#9fb4d8}
+  body.title-mode #hud,body.title-mode #toolbar,body.title-mode #palette{display:none!important}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud"></div>
 <div id="palette"></div>
+
+<div id="titleScreen">
+  <div class="panel">
+    <h1>PULSE</h1>
+    <p class="sub">Deterministic Rhythm Platformer</p>
+    <div class="row">
+      <button id="tsPlay" class="primary">▶ Play</button>
+      <button id="tsEdit">✎ Level Editor</button>
+    </div>
+    <div class="controls">
+      <span><b>Space</b> / Click — action</span>
+      <span><b>R</b> — restart</span>
+      <span><b>E</b> — editor</span>
+      <span><b>Wheel</b> — zoom (editor)</span>
+    </div>
+  </div>
+</div>
+
 <div id="toolbar">
   <button id="btnPlay">▶ Play</button>
   <button id="btnEdit">✎ Edit</button>
@@ -228,6 +270,10 @@ let deathTimer=0;
 let mirror=1;
 let effects=[];
 let camX=0, camY=0;
+
+/* title screen state */
+let titleOpen = true;
+let titleCamX = -6, titleCamY = -3;
 
 /* ==========================================================================
    6. INPUT STATE MACHINE
@@ -750,7 +796,9 @@ function render(){
   ctx.fillStyle=THEME.bg; ctx.fillRect(0,0,W,H);
 
   const editing = (state==='edit');
-  if(editing){
+  if(titleOpen){
+    view.x = titleCamX; view.y = titleCamY; view.s = PX;
+  } else if(editing){
     view.x = editCam.x; view.y = editCam.y; view.s = PX*editCam.zoom;
   } else {
     const targetX = player.x-5, targetY = player.y-4.5;
@@ -777,8 +825,8 @@ function render(){
 
   for(const o of vis) drawObject(o, editing);
 
-  if(!editing && player.alive) drawPlayer(player, '#7fe3ff');
-  if(!editing && player2 && player2.alive) drawPlayer(player2, '#ff9ad5');
+  if(!editing && !titleOpen && player.alive) drawPlayer(player, '#7fe3ff');
+  if(!editing && !titleOpen && player2 && player2.alive) drawPlayer(player2, '#ff9ad5');
 
   if(editing) drawEditorOverlay();
 }
@@ -826,10 +874,12 @@ function drawObject(o, editing){
     }
     case 'spike': {
       ctx.beginPath();
-      if(o.rotation===180){
-        ctx.moveTo(x,y+h); ctx.lineTo(x+w/2,y); ctx.lineTo(x+w,y+h);
-      } else {
+      /* rotation 0   → spike points UP   (floor spike)
+         rotation 180 → spike points DOWN (ceiling spike) */
+      if(o.rotation===180 || o.rotation===-180){
         ctx.moveTo(x,y); ctx.lineTo(x+w/2,y+h); ctx.lineTo(x+w,y);
+      } else {
+        ctx.moveTo(x,y+h); ctx.lineTo(x+w/2,y); ctx.lineTo(x+w,y+h);
       }
       ctx.closePath();
       ctx.fillStyle=THEME.spike; ctx.fill();
@@ -1089,6 +1139,14 @@ function frame(now){
   if(dt>0.25) dt=0.25;
   acc+=dt;
 
+  /* ---- title screen: freeze simulation, pan the camera ---- */
+  if(titleOpen){
+    acc = 0;
+    titleCamX += dt * 4.5;
+    render();
+    return;
+  }
+
   let guard=0;
   while(acc>=TICK && guard++<600){
     Input.beginTick();
@@ -1121,6 +1179,14 @@ function updateHUD(){
    15. INPUT BINDINGS
    ========================================================================== */
 window.addEventListener('keydown',e=>{
+  if(titleOpen){
+    if(e.code==='Space' || e.code==='Enter'){
+      e.preventDefault(); closeTitle(); setMode('play');
+    } else if(e.code==='KeyE'){
+      closeTitle(); setMode('edit');
+    }
+    return;
+  }
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
     e.preventDefault(); Input.down();
   }
@@ -1132,6 +1198,7 @@ window.addEventListener('keyup',e=>{
 });
 
 canvas.addEventListener('mousedown',e=>{
+  if(titleOpen) return;
   if(state==='play'){ Input.down(); return; }
   // editor
   if(e.button===2){ selectedTool={erase:true,label:'Eraser'}; }
@@ -1139,10 +1206,12 @@ canvas.addEventListener('mousedown',e=>{
   placeAt(e.offsetX*devicePixelRatio, e.offsetY*devicePixelRatio);
 });
 window.addEventListener('mouseup',()=>{
+  if(titleOpen) return;
   if(state==='play'){ Input.up(); }
   editingDrag=false;
 });
 canvas.addEventListener('mousemove',e=>{
+  if(titleOpen) return;
   if(state==='play'||!editingDrag) return;
   placeAt(e.offsetX*devicePixelRatio, e.offsetY*devicePixelRatio);
 });
@@ -1151,6 +1220,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 /* editor panning with middle mouse or arrows */
 let panning=false, panStart={x:0,y:0,cx:0,cy:0};
 canvas.addEventListener('mousedown',e=>{
+  if(titleOpen) return;
   if(state==='edit' && e.button===1){
     panning=true;
     panStart={x:e.clientX,y:e.clientY,cx:editCam.x,cy:editCam.y};
@@ -1165,6 +1235,7 @@ window.addEventListener('mousemove',e=>{
 window.addEventListener('mouseup',()=>{ panning=false; },true);
 
 canvas.addEventListener('wheel',e=>{
+  if(titleOpen) return;
   if(state!=='edit') return;
   e.preventDefault();
   editCam.zoom = clamp(editCam.zoom * (e.deltaY>0?0.9:1.1), 0.35, 3);
@@ -1228,13 +1299,29 @@ document.getElementById('btnImport').onclick=()=>{
 function toggleEditor(){ setMode(state==='edit'?'play':'edit'); }
 
 /* ==========================================================================
-   17. BOOT
+   17. TITLE SCREEN
+   ========================================================================== */
+function closeTitle(){
+  if(!titleOpen) return;
+  titleOpen = false;
+  document.getElementById('titleScreen').classList.add('hidden');
+  document.body.classList.remove('title-mode');
+  Input.held = false; Input._pBuf = false; Input._rBuf = false;
+  camX = player.x - 5; camY = player.y - 4.5;
+  acc = 0;
+}
+document.getElementById('tsPlay').onclick = () => { closeTitle(); setMode('play'); };
+document.getElementById('tsEdit').onclick = () => { closeTitle(); setMode('edit'); };
+
+/* ==========================================================================
+   18. BOOT
    ========================================================================== */
 level = makeDefaultLevel();
 rebuildGrid();
 player = new Player(0,0.5);
 camX = player.x-5; camY = player.y-4.5;
-setMode('play');
+document.body.classList.add('title-mode');
+setMode('play');   // initialises palette/toolbar beneath the overlay
 requestAnimationFrame(frame);
 </script>
 </body>
