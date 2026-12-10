@@ -1,87 +1,318 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Pulse — Deterministic Rhythm Platformer</title>
-<style>
-  html,body{margin:0;height:100%;background:#0b0e14;overflow:hidden;
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8eefc;user-select:none}
-  #c{display:block;width:100vw;height:100vh}
-  #hud{position:fixed;top:0;left:0;padding:10px 14px;pointer-events:none;font-size:12px;
-    line-height:1.6;text-shadow:0 1px 4px #000}
-  #hud b{color:#7fe3ff}
-  #palette{position:fixed;top:8px;right:8px;width:210px;max-height:calc(100vh - 80px);
-    overflow-y:auto;background:#12161fdd;border:1px solid #263041;border-radius:10px;
-    padding:8px;font-size:12px;display:none;backdrop-filter:blur(8px)}
-  #palette h3{margin:8px 0 4px;font-size:10px;text-transform:uppercase;
-    letter-spacing:.1em;color:#7c8aa5}
-  .btn{display:block;width:100%;text-align:left;background:#1b2230;border:1px solid #2c3648;
-    color:#cfe0ff;border-radius:6px;padding:5px 8px;margin:2px 0;cursor:pointer;font-size:12px;
-    font-family:inherit}
-  .btn:hover{background:#232c3d}
-  .btn.sel{background:#1f6feb;border-color:#4c9bff;color:#fff}
-  #toolbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;
-    flex-wrap:wrap;justify-content:center;gap:6px;max-width:96vw;
-    background:#12161fcc;border:1px solid #263041;border-radius:10px;padding:6px;
-    backdrop-filter:blur(8px)}
-  #toolbar button{background:#1b2230;border:1px solid #2c3648;color:#cfe0ff;border-radius:6px;
-    padding:6px 12px;cursor:pointer;font-size:12px;font-family:inherit}
-  #toolbar button:hover{background:#232c3d}
-  #toolbar button.on{background:#1f6feb;border-color:#4c9bff;color:#fff}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJECT DASH // WORK IN PROGRESS</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff007f;
+            --neon-yellow: #ffe600;
+            --neon-green: #00ff66;
+            --bg-dark: #090014;
+        }
 
-  #titleScreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 45%,#0b0e14cc 0%,#0b0e14f2 70%);
-    z-index:50;transition:opacity .45s ease,visibility .45s}
-  #titleScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
-  #titleScreen .panel{text-align:center;padding:38px 54px;border:1px solid #263041;
-    border-radius:18px;background:#12161fcc;backdrop-filter:blur(10px);
-    box-shadow:0 20px 60px #0008;max-width:92vw}
-  #titleScreen h1{margin:0;font-size:56px;letter-spacing:.22em;color:#7fe3ff;
-    text-shadow:0 0 24px #7fe3ff66;font-weight:700}
-  #titleScreen .sub{margin:6px 0 26px;color:#7c8aa5;letter-spacing:.18em;
-    font-size:11px;text-transform:uppercase}
-  #titleScreen .lvls{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
-  #titleScreen .lvls button{display:flex;align-items:center;gap:14px;text-align:left;
-    background:#1b2230;border:1px solid #2c3648;color:#cfe0ff;border-radius:9px;
-    padding:12px 18px;font-family:inherit;font-size:14px;cursor:pointer;transition:all .15s}
-  #titleScreen .lvls button:hover{background:#232c3d;border-color:#4c9bff;transform:translateX(2px)}
-  #titleScreen .lvls button .num{display:inline-flex;align-items:center;justify-content:center;
-    width:26px;height:26px;border-radius:50%;background:#1f6feb;color:#fff;
-    font-weight:bold;font-size:12px}
-  #titleScreen .lvls button .nm{flex:1}
-  #titleScreen .lvls button .diff{font-size:10px;color:#7c8aa5;letter-spacing:.1em}
-  #titleScreen .row{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
-  #titleScreen .row button{background:#1b2230;border:1px solid #2c3648;color:#cfe0ff;
-    border-radius:8px;padding:10px 22px;font-size:13px;font-family:inherit;cursor:pointer}
-  #titleScreen .row button:hover{background:#232c3d;border-color:#4c9bff}
-  #titleScreen .controls{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;
-    font-size:11px;color:#6d7c96;margin-top:8px}
-  #titleScreen .controls b{color:#9fb4d8}
-  body.title-mode #hud,body.title-mode #toolbar,body.title-mode #palette{display:none!important}
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
 
-  #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(10px);
-    background:#1f6feb;color:#fff;padding:9px 18px;border-radius:8px;font-size:12px;
-    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:90}
-  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
 
-  #completeOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
-    background:#050810dd;z-index:70;backdrop-filter:blur(4px);flex-direction:column;gap:16px}
-  #completeOverlay.show{display:flex}
-  #completeOverlay h2{font-size:36px;letter-spacing:.2em;color:#5ce07a;
-    text-shadow:0 0 30px #5ce07a88;margin:0}
-  #completeOverlay p{color:#9fb4d8;font-size:12px;letter-spacing:.15em;margin:0}
-</style>
+        /* Intense Background Strobe & Grid */
+        .bg-strobe {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -2;
+            background: radial-gradient(circle at center, #1a0033 0%, #05000a 100%);
+            animation: bgPulse 0.45s infinite alternate;
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; width: 200vw; height: 200vh;
+            z-index: -1;
+            background-image: 
+                linear-gradient(to right, rgba(0, 243, 255, 0.15) 2px, transparent 2px),
+                linear-gradient(to bottom, rgba(255, 0, 127, 0.15) 2px, transparent 2px);
+            background-size: 60px 60px;
+            animation: gridMove 2s linear infinite;
+            transform: perspective(500px) rotateX(25deg);
+        }
+
+        .flash-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 99;
+            background: white;
+            opacity: 0;
+            transition: opacity 0.05s ease-out;
+        }
+
+        /* Animations */
+        @keyframes bgPulse {
+            0% { filter: hue-rotate(0deg) brightness(1); }
+            100% { filter: hue-rotate(45deg) brightness(1.4); }
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-60px, -60px); }
+        }
+
+        @keyframes neonFlash {
+            0%, 100% { 
+                text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan), 0 0 40px var(--neon-pink);
+                border-color: var(--neon-cyan);
+                box-shadow: 0 0 15px var(--neon-cyan), inset 0 0 15px var(--neon-cyan);
+            }
+            50% { 
+                text-shadow: 0 0 15px var(--neon-yellow), 0 0 30px var(--neon-pink), 0 0 60px var(--neon-pink);
+                border-color: var(--neon-pink);
+                box-shadow: 0 0 25px var(--neon-pink), inset 0 0 20px var(--neon-pink);
+            }
+        }
+
+        @keyframes hazardScroll {
+            0% { background-position: 0 0; }
+            100% { background-position: 80px 0; }
+        }
+
+        /* Top & Bottom Flashing Hazard Stripes */
+        .hazard-bar {
+            width: 100%;
+            height: 24px;
+            background: repeating-linear-gradient(
+                -45deg,
+                var(--neon-yellow),
+                var(--neon-yellow) 20px,
+                #000 20px,
+                #000 40px
+            );
+            animation: hazardScroll 0.8s linear infinite;
+            box-shadow: 0 0 20px var(--neon-yellow);
+            position: fixed;
+            left: 0;
+            z-index: 10;
+        }
+        .hazard-top { top: 0; }
+        .hazard-bottom { bottom: 0; }
+
+        /* Main Container */
+        .container {
+            width: 95%;
+            max-width: 900px;
+            text-align: center;
+            z-index: 5;
+            padding: 40px 20px;
+        }
+
+        /* WIP Header Banner */
+        .wip-badge {
+            display: inline-block;
+            background: #000;
+            color: var(--neon-yellow);
+            border: 3px solid var(--neon-yellow);
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            letter-spacing: 4px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            animation: neonFlash 0.3s infinite;
+        }
+
+        h1 {
+            font-size: clamp(2.2rem, 5vw, 4rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            color: #fff;
+            text-shadow: 4px 4px 0px var(--neon-pink), -4px -4px 0px var(--neon-cyan);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #d0d0ff;
+            margin-bottom: 25px;
+            letter-spacing: 1px;
+        }
+
+        /* Progress Bar for Upcoming Game */
+        .progress-wrapper {
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid var(--neon-cyan);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            animation: neonFlash 0.6s infinite alternate;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            color: var(--neon-green);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 22px;
+            background: #111;
+            border: 2px solid #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            width: 68%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-yellow));
+            background-size: 200% 100%;
+            animation: hazardScroll 1s linear infinite;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+
+        /* Game Canvas Wrapper */
+        .game-box {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            border: 4px solid #fff;
+            box-shadow: 0 0 30px var(--neon-cyan), 0 0 60px var(--neon-pink);
+            background: #000;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: pointer;
+        }
+
+        /* HUD & Controls */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 10px 20px;
+            border-top: 2px solid var(--neon-cyan);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.75rem;
+        }
+
+        .hud span {
+            color: var(--neon-yellow);
+        }
+
+        .controls-bar {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #000;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 10px 20px;
+            border: 2px solid var(--neon-cyan);
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.15s;
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        button:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: 0 0 25px var(--neon-cyan);
+        }
+
+        button.active-toggle {
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        /* Disable intense flashing when Safe Mode is active */
+        body.safe-mode .bg-strobe,
+        body.safe-mode .wip-badge,
+        body.safe-mode .progress-wrapper {
+            animation: none !important;
+        }
+        body.safe-mode .flash-overlay {
+            display: none !important;
+        }
+    </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="hud"></div>
-<div id="palette"></div>
 
-<div id="titleScreen">
-  <div class="panel">
-    <h1>PULSE</h1>
-    <p class="sub">Deterministic Rhythm Platformer</p>
-    <div class="lvls" id="levelSelect"></div>
-    <div class="row">
-      <button id="tsEdit">✎ Level Editor
-      
+    <div class="bg-strobe"></div>
+    <div class="bg-grid"></div>
+    <div class="flash-overlay" id="screenFlash"></div>
+
+    <div class="hazard-bar hazard-top"></div>
+
+    <div class="container">
+        <div class="wip-badge">⚠️ SYSTEM ALERT: NEW GAME IN DEVELOPMENT ⚠️</div>
+        <h1>PROJECT: OVERDRIVE</h1>
+        <p class="subtitle">Our next massive game is currently under construction. Survive the infinite prototype while you wait!</p>
+
+        <!-- Work In Progress Status Bar -->
+        <div class="progress-wrapper">
+            <div class="progress-header">
+                <span>BUILD STATUS: ALPHA v0.68 (LEVEL ENGINE & BOSS AI)</span>
+                <span>68% COMPLETE</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- Playable Infinite Geometry Dash Mini-Game -->
+        <div class="game-box">
+            <canvas id="gdCanvas" width="800" height="320"></canvas>
+            <div class="hud">
+                <div>ATTEMPT: <span id="attemptVal">1</span></div>
+                <div>SCORE: <span id="scoreVal">0</span></div>
+                <div>BEST: <span id="bestVal">0</span></div>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <button id="audioBtn">🔊 SYNTH BEAT: OFF</button>
+            <button id="flashBtn">⚡ STROBE MODE: EXTREME</button>
+        </div>
+    </div>
+
+    <div class="hazard-bar hazard-bottom"></div>
+
+    <script>
+        const canvas = document.getElementById('gdCanvas');
+        const ctx = canvas.getContext('2d');
+        const screenFlash = document.getElementById('screenFlash');
+        const attemptEl = document.getElementById('attemptVal');
