@@ -70,12 +70,16 @@
   #completeOverlay h2{font-size:36px;letter-spacing:.2em;color:#5ce07a;
     text-shadow:0 0 30px #5ce07a88;margin:0}
   #completeOverlay p{color:#9fb4d8;font-size:12px;letter-spacing:.15em;margin:0}
+
+  #flashOverlay{position:fixed;inset:0;pointer-events:none;z-index:60;opacity:0;
+    transition:opacity .06s linear;mix-blend-mode:screen}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud"></div>
 <div id="palette"></div>
+<div id="flashOverlay"></div>
 
 <div id="titleScreen">
   <div class="panel">
@@ -230,34 +234,138 @@ function makeLevel1(){
   return { objects: objs, meta: { name:'Warmup', finishX: 150 } };
 }
 
+/* ==========================================================================
+   3b. LEVEL 2 — ISPYWITHMYLITTLEEYE (boss fight, eyes, flashing lights)
+   ========================================================================== */
 function makeLevel2(){
   idCounter = 1;
   const objs=[];
   const add=(t,x,y,e)=>{const o=mk(t,x,y,e); objs.push(o); return o;};
-  buildGround(objs, -16, 50);
-  add('spike', 8, 0); add('spike', 14, 0); add('spike', 15, 0);
+
+  /* scene palette for the level — deep purple/red, eyes in the dark */
+  const scenes = [
+    { x: -20, top:'#0a0010', bot:'#1a0025', name:'The Eye Opens' },
+    { x: 60,  top:'#1a0010', bot:'#3a0020', name:'Watching' },
+    { x: 130, top:'#0a0015', bot:'#150030', name:'The Stare' },
+    { x: 210, top:'#200005', bot:'#400010', name:'Boss Arena' },
+    { x: 300, top:'#0a0010', bot:'#1a0025', name:'Eye Closes' }
+  ];
+
+  /* ---- SECTION 1: intro cube with eye deco ---- */
+  buildGround(objs, -16, 55);
+  add('spike', 8, 0);
+  add('spike', 14, 0); add('spike', 15, 0);
   add('block', 22, 0);
-  add('spike', 29, 0); add('spike', 35, 0); add('spike', 36, 0);
-  add('block', 43, 0); add('spike', 48, 0);
-  buildGround(objs, 51, 132); buildCeiling(objs, 51, 131, 6);
-  add('block', 60, 0); add('block', 60, 1); add('block', 60, 2);
-  add('block', 80, 0); add('block', 80, 1); add('block', 80, 2);
-  add('block', 100, 0); add('block', 100, 1);
-  add('block', 120, 0); add('block', 120, 1); add('block', 120, 2);
-  add('block', 70, 3); add('block', 70, 4); add('block', 70, 5);
-  add('block', 90, 3); add('block', 90, 4); add('block', 90, 5);
-  add('block', 110, 4); add('block', 110, 5);
-  add('portal', 50, 0, {sub:'gamemode', param:'ship', scaleY:2});
+  add('spike', 29, 0);
+  add('spike', 35, 0); add('spike', 36, 0);
+  add('block', 43, 0);
+  add('spike', 49, 0);
+
+  /* floating eyes watching in the intro */
+  add('deco', 4, 7, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+  add('deco', 18, 9, {sub:'eye', zLayer:-1, scaleX:1.5, scaleY:1.5});
+  add('deco', 33, 8, {sub:'eye', zLayer:-1, scaleX:2.2, scaleY:2.2});
+  add('deco', 47, 10, {sub:'eye', zLayer:-1, scaleX:1.8, scaleY:1.8});
+
+  /* ---- SECTION 2: ship through the staring eyes ---- */
+  buildGround(objs, 57, 132);
+  buildCeiling(objs, 57, 131, 6);
+
+  add('block', 66, 0); add('block', 66, 1); add('block', 66, 2);
+  add('block', 86, 0); add('block', 86, 1); add('block', 86, 2);
+  add('block', 106, 0); add('block', 106, 1);
+  add('block', 122, 0); add('block', 122, 1); add('block', 122, 2);
+
+  add('block', 76, 3); add('block', 76, 4); add('block', 76, 5);
+  add('block', 96, 3); add('block', 96, 4); add('block', 96, 5);
+  add('block', 114, 4); add('block', 114, 5);
+
+  add('portal', 56, 0, {sub:'gamemode', param:'ship', scaleY:2});
   add('portal', 131, 0, {sub:'gamemode', param:'cube', scaleY:2});
-  buildGround(objs, 133, 210);
-  add('spike', 139, 0); add('spike', 145, 0); add('spike', 146, 0);
-  add('block', 153, 0);
-  add('spike', 160, 0); add('spike', 166, 0); add('spike', 167, 0); add('spike', 168, 0);
-  add('block', 175, 0);
-  add('spike', 182, 0); add('spike', 188, 0); add('spike', 189, 0);
-  add('block', 196, 0); add('spike', 202, 0); add('spike', 203, 0);
-  add('goal', 210, 0);
-  return { objects: objs, meta: { name:'Flight', finishX: 210 } };
+
+  /* many eyes in the ship section */
+  add('deco', 60, 8, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+  add('deco', 72, 9, {sub:'eye', zLayer:-1, scaleX:1.5, scaleY:1.5});
+  add('deco', 82, 8, {sub:'eye', zLayer:-1, scaleX:2.5, scaleY:2.5});
+  add('deco', 92, 10, {sub:'eye', zLayer:-1, scaleX:1.8, scaleY:1.8});
+  add('deco', 102, 8, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+  add('deco', 112, 9, {sub:'eye', zLayer:-1, scaleX:2.2, scaleY:2.2});
+  add('deco', 124, 8, {sub:'eye', zLayer:-1, scaleX:1.6, scaleY:1.6});
+
+  /* flashing light panels along the ship corridor */
+  for(let x=60; x<130; x+=8){
+    add('deco', x, 1.5, {sub:'flash', zLayer:-1, scaleX:1.5, scaleY:0.5, param:'#ff0044'});
+  }
+
+  /* ---- SECTION 3: wave through the stare ---- */
+  buildGround(objs, 133, 205);
+  buildCeiling(objs, 133, 204, 5);
+
+  add('block', 145, 0); add('block', 145, 1); add('block', 145, 2);
+  add('block', 165, 0); add('block', 165, 1);
+  add('block', 185, 0); add('block', 185, 1); add('block', 185, 2);
+
+  add('block', 155, 3); add('block', 155, 4);
+  add('block', 175, 3); add('block', 175, 4);
+  add('block', 195, 4);
+
+  add('portal', 132, 0, {sub:'gamemode', param:'wave', scaleY:2});
+  add('portal', 206, 0, {sub:'gamemode', param:'cube', scaleY:2});
+
+  /* eyes watching the wave section */
+  add('deco', 140, 7, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+  add('deco', 158, 8, {sub:'eye', zLayer:-1, scaleX:2.5, scaleY:2.5});
+  add('deco', 176, 7, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+  add('deco', 192, 9, {sub:'eye', zLayer:-1, scaleX:1.8, scaleY:1.8});
+
+  /* flashing light bands */
+  for(let x=138; x<205; x+=10){
+    add('deco', x, 2.5, {sub:'flash', zLayer:-1, scaleX:2, scaleY:0.4, param:'#ff00aa'});
+  }
+
+  /* ---- SECTION 4: BOSS ARENA ---- */
+  buildGround(objs, 207, 320);
+  buildCeiling(objs, 207, 319, 8);
+
+  /* The Eye boss — a giant eye entity */
+  add('boss', 280, 3, {sub:'eyeBoss', scaleX:8, scaleY:8, param:200});
+
+  /* arena pillars */
+  add('block', 220, 0); add('block', 220, 1); add('block', 220, 2);
+  add('block', 245, 0); add('block', 245, 1); add('block', 245, 2);
+  add('block', 300, 0); add('block', 300, 1); add('block', 300, 2);
+
+  /* boss arena gameplay */
+  add('spike', 215, 0);
+  add('spike', 225, 0); add('spike', 226, 0);
+  add('block', 235, 0);
+  add('spike', 250, 0); add('spike', 251, 0);
+  add('block', 258, 0);
+  add('spike', 265, 0);
+  add('spike', 272, 0); add('spike', 273, 0);
+  add('block', 290, 0);
+  add('spike', 308, 0);
+
+  /* flashing lights during boss */
+  for(let x=210; x<320; x+=12){
+    add('deco', x, 5.5, {sub:'flash', zLayer:-1, scaleX:3, scaleY:0.5, param:'#ff0044'});
+  }
+
+  /* eyes around the arena */
+  add('deco', 212, 7, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+  add('deco', 240, 8, {sub:'eye', zLayer:-1, scaleX:2.5, scaleY:2.5});
+  add('deco', 260, 7, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+  add('deco', 305, 8, {sub:'eye', zLayer:-1, scaleX:2, scaleY:2});
+
+  /* ---- SECTION 5: outro ---- */
+  buildGround(objs, 321, 340);
+  add('spike', 328, 0);
+  add('deco', 325, 7, {sub:'eye', zLayer:-1, scaleX:1.5, scaleY:1.5});
+
+  /* GOAL */
+  add('goal', 340, 0);
+
+  return { objects: objs, meta: { name:'ISpy', finishX: 340, scenes } };
 }
 
 function makeLevel3(){
@@ -294,14 +402,10 @@ function makeLevel3(){
   return { objects: objs, meta: { name:'Flux', finishX: 250 } };
 }
 
-/* ==========================================================================
-   3b. LEVEL 4 — MYTHOS (scene changes, dragons, krakens)
-   ========================================================================== */
 function makeLevel4(){
   idCounter = 1;
   const objs=[];
   const add=(t,x,y,e)=>{const o=mk(t,x,y,e); objs.push(o); return o;};
-
   const scenes = [
     { x: -20, top:'#1a0d2e', bot:'#4a1f5d', name:'Storm' },
     { x: 55,  top:'#2a0a1e', bot:'#6a1a2a', name:'Dragon Peak' },
@@ -309,71 +413,44 @@ function makeLevel4(){
     { x: 200, top:'#1a0505', bot:'#4a1a0a', name:'Molten' },
     { x: 270, top:'#0a0a1a', bot:'#1a0a2e', name:'Void' }
   ];
-
-  /* ---------- STORM (cube intro) ---------- */
   buildGround(objs, -16, 50);
-  add('spike', 8, 0);
-  add('spike', 14, 0); add('spike', 15, 0);
-  add('block', 22, 0);
-  add('spike', 29, 0);
+  add('spike', 8, 0); add('spike', 14, 0); add('spike', 15, 0);
+  add('block', 22, 0); add('spike', 29, 0);
   add('spike', 35, 0); add('spike', 36, 0);
-  add('block', 43, 0);
-  add('spike', 48, 0);
-
-  /* storm clouds */
+  add('block', 43, 0); add('spike', 48, 0);
   add('deco', 5, 7, {sub:'cloud', zLayer:-1, scaleX:3, scaleY:2});
   add('deco', 20, 8, {sub:'cloud', zLayer:-1, scaleX:4, scaleY:2});
   add('deco', 38, 7, {sub:'cloud', zLayer:-1, scaleX:3, scaleY:2});
-
-  /* ---------- DRAGON PEAK (ship) ---------- */
-  buildGround(objs, 51, 132);
-  buildCeiling(objs, 51, 131, 6);
-
+  buildGround(objs, 51, 132); buildCeiling(objs, 51, 131, 6);
   add('block', 60, 0); add('block', 60, 1); add('block', 60, 2);
   add('block', 80, 0); add('block', 80, 1); add('block', 80, 2);
   add('block', 100, 0); add('block', 100, 1);
   add('block', 120, 0); add('block', 120, 1); add('block', 120, 2);
-
   add('block', 70, 3); add('block', 70, 4); add('block', 70, 5);
   add('block', 90, 3); add('block', 90, 4); add('block', 90, 5);
   add('block', 110, 4); add('block', 110, 5);
-
   add('portal', 50, 0, {sub:'gamemode', param:'ship', scaleY:2});
   add('portal', 131, 0, {sub:'gamemode', param:'cube', scaleY:2});
-
-  /* dragons in the sky */
   add('deco', 55, 8, {sub:'dragon', zLayer:-1, scaleX:3, scaleY:3});
   add('deco', 72, 9, {sub:'dragon', zLayer:-1, scaleX:2.5, scaleY:2.5});
   add('deco', 88, 8, {sub:'dragon', zLayer:-1, scaleX:3.5, scaleY:3.5});
   add('deco', 105, 10, {sub:'dragon', zLayer:-1, scaleX:2.5, scaleY:2.5});
   add('deco', 122, 8, {sub:'dragon', zLayer:-1, scaleX:3, scaleY:3});
-
-  /* ---------- ABYSS (wave) ---------- */
-  buildGround(objs, 133, 200);
-  buildCeiling(objs, 133, 199, 5);
-
+  buildGround(objs, 133, 200); buildCeiling(objs, 133, 199, 5);
   add('block', 145, 0); add('block', 145, 1); add('block', 145, 2);
   add('block', 165, 0); add('block', 165, 1);
   add('block', 180, 0); add('block', 180, 1); add('block', 180, 2);
-
   add('block', 155, 3); add('block', 155, 4);
   add('block', 175, 3); add('block', 175, 4);
   add('block', 190, 4);
-
   add('portal', 132, 0, {sub:'gamemode', param:'wave', scaleY:2});
   add('portal', 201, 0, {sub:'gamemode', param:'cube', scaleY:2});
-
-  /* krakens rising from the deep */
   add('deco', 140, -2, {sub:'kraken', zLayer:-1, scaleY:4});
   add('deco', 160, -2, {sub:'kraken', zLayer:-1, scaleY:4.5});
   add('deco', 185, -2, {sub:'kraken', zLayer:-1, scaleY:4});
-
-  /* bubbles */
   for(let x=138; x<200; x+=7){
     add('deco', x, 1 + Math.random()*3, {sub:'bubble', zLayer:-1});
   }
-
-  /* ---------- MOLTEN (cube) ---------- */
   buildGround(objs, 202, 270);
   add('spike', 210, 0);
   add('spike', 218, 0); add('spike', 219, 0);
@@ -383,27 +460,20 @@ function makeLevel4(){
   add('block', 250, 0);
   add('spike', 258, 0);
   add('spike', 265, 0); add('spike', 266, 0);
-
-  /* ---------- VOID (final cube) ---------- */
   buildGround(objs, 271, 290);
   add('spike', 278, 0);
   add('spike', 285, 0); add('spike', 286, 0);
-
-  /* stars + moon */
   for(let i=0; i<22; i++){
     add('deco', 268 + Math.random()*28, 5 + Math.random()*8, {sub:'star', zLayer:-1});
   }
   add('deco', 280, 8, {sub:'moon', zLayer:-1, scaleX:3, scaleY:3});
-
-  /* ---------- GOAL ---------- */
   add('goal', 290, 0);
-
   return { objects: objs, meta: { name:'Mythos', finishX: 290, scenes } };
 }
 
 const MAIN_LEVELS = [
   { name:'Warmup', diff:'EASY',   build: makeLevel1 },
-  { name:'Flight', diff:'MEDIUM', build: makeLevel2 },
+  { name:'ISpy',   diff:'MEDIUM', build: makeLevel2 },
   { name:'Flux',   diff:'HARD',   build: makeLevel3 },
   { name:'Mythos', diff:'EXPERT', build: makeLevel4 }
 ];
@@ -416,10 +486,11 @@ function loadMainLevel(idx){
   attempts = 0;
   completed = false;
   document.getElementById('completeOverlay').classList.remove('show');
+  bossState = null;
 }
 
 /* ==========================================================================
-   3c. SCENE HELPERS
+   3c. SCENE / BOSS HELPERS
    ========================================================================== */
 function getSceneAt(x){
   const scenes = level.meta && level.meta.scenes;
@@ -440,6 +511,92 @@ function getSceneAt(x){
     bot: lerpColor(prev.bot, next.bot, tk),
     name: tk < 0.5 ? prev.name : next.name
   };
+}
+
+/* boss tracking */
+let bossState = null;
+function findBoss(){
+  return level.objects.find(o=>o.type==='boss' && o.sub==='eyeBoss');
+}
+function updateBoss(dt){
+  const b = findBoss();
+  if(!b) { bossState = null; return; }
+  if(!bossState){
+    bossState = {
+      hp: b.param || 200,
+      maxHp: b.param || 200,
+      t: 0,
+      pulse: 0,
+      hitCooldown: 0,
+      orbTimer: 0,
+      orbits: [],
+      dying: false,
+      dead: false
+    };
+  }
+  if(bossState.dead) return;
+  bossState.t += dt;
+  bossState.pulse = 0.5 + 0.5*Math.sin(bossState.t*2.4);
+  if(bossState.hitCooldown > 0) bossState.hitCooldown -= dt;
+
+  /* only active once the player is inside the arena */
+  if(player.x < b.x - 60 || !player.alive) return;
+
+  /* boss fires projectiles periodically — they become physics hazards */
+  bossState.orbTimer -= dt;
+  if(bossState.orbTimer <= 0 && !bossState.dying){
+    bossState.orbTimer = 1.4;
+    bossState.orbits.push({
+      x: b.x + b.ox + Math.random()*20 - 10,
+      y: 2 + Math.random()*4,
+      vx: -8 + Math.random()*3,
+      vy: (Math.random()-0.5)*2,
+      life: 6
+    });
+  }
+  for(let i=bossState.orbits.length-1;i>=0;i--){
+    const orb = bossState.orbits[i];
+    orb.x += orb.vx*dt;
+    orb.y += orb.vy*dt;
+    orb.life -= dt;
+    if(orb.life<=0 || orb.x < b.x - 80){ bossState.orbits.splice(i,1); continue; }
+    const dx = Math.abs(player.x-orb.x), dy = Math.abs(player.y-orb.y);
+    if(dx<0.8 && dy<0.8){ die(player); bossState.orbits.splice(i,1); }
+  }
+
+  /* the boss eye fires a beam periodically that forces the player to move */
+  if(Math.floor(bossState.t*2) % 3 === 0 && bossState.t > 2){
+    const beamY = b.y + 1.5 + Math.sin(bossState.t*1.5)*2;
+    const inBeam = player.x < b.x && player.x > b.x - 12 && Math.abs(player.y - beamY) < 0.7;
+    if(inBeam && bossState.hitCooldown <= 0){ die(player); bossState.hitCooldown = 1.2; }
+  }
+
+  /* player kills boss by reaching the boss's x coordinate with momentum */
+  if(!bossState.dying && player.x >= b.x - 3 && player.alive && player.mode !== 'wave'){
+    bossState.hp -= 200 * dt * (player.gravSign>0?1:0.5);
+    if(bossState.hp <= 0){
+      bossState.dying = true;
+      bossState.deathTimer = 2.0;
+    }
+  }
+
+  if(bossState.dying){
+    bossState.deathTimer -= dt;
+    if(bossState.deathTimer <= 0){
+      bossState.dead = true;
+      b.opacity = 0;
+      for(const o of level.objects){
+        if(o.type==='block' && o.x > b.x - 5) o.opacity = 0.4;
+      }
+    }
+  }
+}
+
+function flashScreen(color, alpha){
+  const el = document.getElementById('flashOverlay');
+  el.style.background = color;
+  el.style.opacity = alpha;
+  setTimeout(()=>{ el.style.opacity = 0; }, 80);
 }
 
 /* ==========================================================================
@@ -564,6 +721,7 @@ function resetRun(){
   player2 = null;
   mirror = 1;
   effects.length = 0;
+  bossState = null;
   for(const o of level.objects){
     o.ox=0; o.oy=0; o.opacity=1; o.extraRot=0; o._act=false;
   }
@@ -863,6 +1021,7 @@ function tick(dt){
     stepPlayer(player,dt,inp);
     if(player2) stepPlayer(player2,dt,inp);
     checkTriggers(player);
+    updateBoss(dt);
     if(player.y < -30) die(player);
   } else {
     deathTimer-=dt;
@@ -895,7 +1054,6 @@ const THEME={bg:'#0b0e14',grid:'#1a2233',block:'#243149',blockEdge:'#3d5480',
 function render(){
   ctx.setTransform(1,0,0,1,0,0);
 
-  /* ---- scene background ---- */
   const xForScene = titleOpen ? titleCamX : (state==='edit' ? editCam.x : player.x);
   const scene = getSceneAt(xForScene);
   if(scene){
@@ -937,6 +1095,9 @@ function render(){
 
   for(const o of vis) drawObject(o, editing);
 
+  drawBoss();
+  drawBossProjectiles();
+
   if(!editing && !titleOpen && player.alive) drawPlayer(player, '#7fe3ff');
   if(!editing && !titleOpen && player2 && player2.alive) drawPlayer(player2, '#ff9ad5');
 
@@ -955,7 +1116,59 @@ function drawBackground(editing){
   ctx.stroke();
 }
 
-/* ---------- deco drawing helpers ---------- */
+/* ---- eye deco ---- */
+function drawEye(x, y, w, h){
+  const t = performance.now()/1000;
+  const blink = (Math.sin(t*0.7 + x*0.3) > 0.92) ? 0.15 : 1.0;
+  const cx = x + w/2, cy = y + h/2;
+  const rw = w * 0.45 * blink;
+  const rh = h * 0.30 * blink;
+  ctx.save();
+  ctx.shadowColor = '#ff2266';
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = '#f5e8ff';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  if(blink > 0.5){
+    ctx.fillStyle = '#5a0044';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rh*0.9, rh*0.9, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#ff2266';
+    ctx.shadowColor = '#ff2266';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rh*0.45, rh*0.45, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rh*0.18, rh*0.18, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(cx - rh*0.2, cy - rh*0.2, rh*0.1, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---- flashing light deco ---- */
+function drawFlash(x, y, w, h, color){
+  const t = performance.now()/1000;
+  const flash = 0.3 + 0.7 * Math.pow(Math.abs(Math.sin(t*3 + x*0.4)), 4);
+  ctx.save();
+  ctx.globalAlpha = flash;
+  ctx.fillStyle = color || '#ff0044';
+  ctx.shadowColor = color || '#ff0044';
+  ctx.shadowBlur = 24;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+
+/* ---- other deco ---- */
 function drawDragon(x, y, w, h){
   const t = performance.now()/1000;
   const bob = Math.sin(t*1.2 + x*0.07) * h * 0.15;
@@ -989,7 +1202,6 @@ function drawDragon(x, y, w, h){
   ctx.shadowBlur = 0;
   ctx.restore();
 }
-
 function drawKraken(x, y, w, h){
   const t = performance.now()/1000;
   ctx.save();
@@ -1001,659 +1213,4 @@ function drawKraken(x, y, w, h){
   ctx.fillStyle = '#ff3a3a';
   ctx.shadowColor = '#ff3a3a';
   ctx.shadowBlur = 12;
-  ctx.beginPath(); ctx.arc(-w*0.15, -h*0.10, w*0.04, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(w*0.15, -h*0.10, w*0.04, 0, Math.PI*2); ctx.fill();
-  ctx.shadowBlur = 0;
-  const tentacles = 5;
-  for(let i=0;i<tentacles;i++){
-    const tx = (i - (tentacles-1)/2) * w * 0.18;
-    const sway = Math.sin(t*1.8 + i*0.7 + x*0.05) * w * 0.25;
-    const len = h * (0.7 + 0.3*Math.abs(Math.sin(i*1.3 + x*0.1)));
-    ctx.strokeStyle = '#3a1a4a';
-    ctx.lineWidth = w * 0.09;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(tx, -h*0.12);
-    ctx.quadraticCurveTo(tx + sway*0.4, -h*0.12 - len*0.6, tx + sway, -h*0.12 - len);
-    ctx.stroke();
-    ctx.fillStyle = '#6a2a7a';
-    ctx.beginPath();
-    ctx.arc(tx + sway, -h*0.12 - len, w*0.05, 0, Math.PI*2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawBubble(x, y, w, h){
-  const t = performance.now()/1000;
-  const bob = Math.sin(t*2 + x*0.4) * h * 0.3;
-  ctx.strokeStyle = '#7fe3ffaa';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(x + w/2, y + h/2 + bob, w * 0.2, 0, Math.PI*2);
-  ctx.stroke();
-  ctx.fillStyle = '#7fe3ff22';
-  ctx.fill();
-}
-
-function drawMoon(x, y, w, h){
-  const cx = x + w/2, cy = y + h/2, r = Math.min(w,h)*0.4;
-  ctx.fillStyle = '#e0e0ff';
-  ctx.shadowColor = '#e0e0ff';
-  ctx.shadowBlur = 40;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.beginPath(); ctx.arc(cx + w*0.18, cy - h*0.05, r*0.9, 0, Math.PI*2); ctx.fill();
-}
-
-function drawStar(x, y, w, h){
-  const t = performance.now()/1000;
-  const twinkle = 0.5 + 0.5*Math.sin(t*3 + x*0.9);
-  ctx.fillStyle = `rgba(255,255,255,${twinkle})`;
-  ctx.shadowColor = '#ffffff';
-  ctx.shadowBlur = 8;
-  ctx.beginPath();
-  ctx.arc(x + w/2, y + h/2, Math.min(w,h)*0.08, 0, Math.PI*2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-}
-
-function drawCloud(x, y, w, h){
-  ctx.fillStyle = 'rgba(80, 100, 140, 0.35)';
-  const cx = x + w/2, cy = y + h/2;
-  ctx.beginPath();
-  ctx.arc(cx - w*0.25, cy, w*0.25, 0, Math.PI*2);
-  ctx.arc(cx, cy - h*0.1, w*0.3, 0, Math.PI*2);
-  ctx.arc(cx + w*0.25, cy, w*0.25, 0, Math.PI*2);
-  ctx.fill();
-}
-
-function drawObject(o, editing){
-  const b=aabb(o);
-  const x=tx(b.x), y=ty(b.y+b.h), w=b.w*view.s, h=b.h*view.s;
-  ctx.globalAlpha = o.opacity;
-
-  switch(o.type){
-    case 'block': {
-      ctx.fillStyle=THEME.block; ctx.fillRect(x,y,w,h);
-      ctx.strokeStyle=THEME.blockEdge; ctx.lineWidth=Math.max(1,view.s*0.04);
-      ctx.strokeRect(x+1,y+1,w-2,h-2);
-      if(hasFlag(o,'D_BLOCK')){ ctx.fillStyle='#2a6b4a'; ctx.fillRect(x+2,y+2,w-4,h-4); }
-      if(hasFlag(o,'H_BLOCK')){ ctx.fillStyle='#6b5a2a'; ctx.fillRect(x+2,y+2,w-4,h-4); }
-      break;
-    }
-    case 'slope': {
-      ctx.beginPath();
-      if(o.rotation===180||o.rotation===-180){
-        ctx.moveTo(x,y); ctx.lineTo(x+w,y+h); ctx.lineTo(x+w,y);
-      } else {
-        ctx.moveTo(x,y); ctx.lineTo(x,y+h); ctx.lineTo(x+w,y);
-      }
-      ctx.closePath();
-      ctx.fillStyle=THEME.block; ctx.fill();
-      ctx.strokeStyle=THEME.blockEdge; ctx.lineWidth=2; ctx.stroke();
-      break;
-    }
-    case 'spike': {
-      ctx.beginPath();
-      if(o.rotation===180 || o.rotation===-180){
-        ctx.moveTo(x,y); ctx.lineTo(x+w/2,y+h); ctx.lineTo(x+w,y);
-      } else {
-        ctx.moveTo(x,y+h); ctx.lineTo(x+w/2,y); ctx.lineTo(x+w,y+h);
-      }
-      ctx.closePath();
-      ctx.fillStyle=THEME.spike; ctx.fill();
-      ctx.strokeStyle=THEME.spikeEdge; ctx.lineWidth=1.5; ctx.stroke();
-      break;
-    }
-    case 'saw': {
-      const cx=tx(b.x+b.w/2), cy=ty(b.y+b.h/2);
-      const r=0.5*Math.max(b.w,b.h)*view.s;
-      const t=performance.now()/1000;
-      ctx.save(); ctx.translate(cx,cy); ctx.rotate(t*2);
-      ctx.beginPath();
-      for(let i=0;i<12;i++){
-        const a=i/12*Math.PI*2, rr=i%2===0?r:r*0.78;
-        ctx.lineTo(Math.cos(a)*rr, Math.sin(a)*rr);
-      }
-      ctx.closePath();
-      ctx.fillStyle=THEME.saw; ctx.fill();
-      ctx.strokeStyle='#c9d2f0'; ctx.lineWidth=1.5; ctx.stroke();
-      ctx.restore();
-      break;
-    }
-    case 'orb': {
-      const cx=tx(b.x+b.w/2), cy=ty(b.y+b.h/2);
-      const r=0.36*view.s;
-      const col = {yellow:'#ffd257',pink:'#ff77c8',red:'#ff5a5a',blue:'#4fb8ff',
-                   green:'#5ce07a',black:'#7a7f96',spider:'#b06bff',dash:'#5ce07a',
-                   dashPink:'#ff77c8'}[o.sub]||'#ffd257';
-      ctx.beginPath(); ctx.arc(cx,cy,r*1.6,0,7); ctx.fillStyle=col+'22'; ctx.fill();
-      ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fillStyle=col; ctx.fill();
-      ctx.beginPath(); ctx.arc(cx,cy,r*0.55,0,7); ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fill();
-      break;
-    }
-    case 'pad': {
-      const col={yellow:'#ffd257',pink:'#ff77c8',red:'#ff5a5a',
-                 blue:'#4fb8ff',spider:'#b06bff'}[o.sub]||'#5ce07a';
-      ctx.fillStyle=col;
-      roundRect(x+w*0.06, y+h*0.62, w*0.88, h*0.30, h*0.14); ctx.fill();
-      ctx.fillStyle=col+'55';
-      roundRect(x+w*0.16, y+h*0.34, w*0.68, h*0.22, h*0.10); ctx.fill();
-      break;
-    }
-    case 'portal': {
-      const col = o.sub==='gamemode' ? '#4c9bff'
-                : o.sub==='speed'    ? '#ffb84c'
-                : o.sub==='gravity'  ? '#b06bff'
-                : o.sub==='size'     ? '#ff77c8'
-                : o.sub==='mirror'   ? '#ff8a4c'
-                : o.sub==='dual'     ? '#ff8a4c' : '#4c9bff';
-      ctx.strokeStyle=col; ctx.lineWidth=view.s*0.10;
-      ctx.beginPath(); ctx.ellipse(x+w/2, y+h/2, w*0.40, h*0.90, 0, 0, 7); ctx.stroke();
-      ctx.fillStyle=col+'33';
-      ctx.beginPath(); ctx.ellipse(x+w/2, y+h/2, w*0.40, h*0.90, 0, 0, 7); ctx.fill();
-      break;
-    }
-    case 'goal': {
-      const t=performance.now()/1000;
-      const pulse = 0.7 + 0.3*Math.sin(t*3);
-      ctx.fillStyle='#5ce07a';
-      ctx.globalAlpha = 0.25*pulse*o.opacity;
-      ctx.fillRect(x-6, y-h*0.6, w+12, h*1.6);
-      ctx.globalAlpha = o.opacity;
-      ctx.beginPath();
-      ctx.moveTo(x+w/2, y);
-      ctx.lineTo(x+w*0.85, y+h*0.5);
-      ctx.lineTo(x+w*0.5, y+h);
-      ctx.lineTo(x+w*0.15, y+h*0.5);
-      ctx.closePath();
-      ctx.fillStyle=THEME.goal; ctx.fill();
-      ctx.strokeStyle='#c8ffd4'; ctx.lineWidth=2; ctx.stroke();
-      break;
-    }
-    case 'deco': {
-      if(o.sub==='dragon') drawDragon(x, y, w, h);
-      else if(o.sub==='kraken') drawKraken(x, y, w, h);
-      else if(o.sub==='bubble') drawBubble(x, y, w, h);
-      else if(o.sub==='moon') drawMoon(x, y, w, h);
-      else if(o.sub==='star') drawStar(x, y, w, h);
-      else if(o.sub==='cloud') drawCloud(x, y, w, h);
-      break;
-    }
-    case 'trigger': {
-      if(!editing) break;
-      ctx.strokeStyle='#ffcf4c'; ctx.lineWidth=2;
-      ctx.setLineDash([6,4]);
-      ctx.strokeRect(x,y,w,h);
-      ctx.setLineDash([]);
-      ctx.fillStyle='#ffcf4c';
-      ctx.font=`${Math.max(10,view.s*0.28)}px monospace`;
-      ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText((o.sub||'?')[0].toUpperCase(), x+w/2, y+h/2);
-      break;
-    }
-  }
-  ctx.globalAlpha=1;
-}
-
-function roundRect(x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);
-  ctx.arcTo(x,y,x+w,y,r);
-  ctx.closePath();
-}
-
-function drawPlayer(p, color){
-  const s=view.s;
-  const cx=tx(p.x), cy=ty(p.y);
-  const size=p.scale*s;
-  ctx.save();
-  ctx.translate(cx,cy);
-  ctx.rotate(p.rot*Math.PI/180);
-  if(p.mode==='wave'){
-    ctx.beginPath();
-    ctx.moveTo(-size*0.5,-size*0.5);
-    ctx.lineTo(size*0.5,0);
-    ctx.lineTo(-size*0.5,size*0.5);
-    ctx.closePath();
-  } else if(p.mode==='ship'||p.mode==='ufo'){
-    ctx.beginPath();
-    ctx.moveTo(-size*0.55,size*0.35);
-    ctx.lineTo(size*0.6,0);
-    ctx.lineTo(-size*0.55,-size*0.35);
-    ctx.closePath();
-  } else {
-    ctx.beginPath();
-    ctx.rect(-size*0.5,-size*0.5,size,size);
-  }
-  ctx.fillStyle=color;
-  ctx.shadowColor=color; ctx.shadowBlur=18;
-  ctx.fill();
-  ctx.shadowBlur=0;
-  ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(size*0.12,-size*0.12,size*0.11,0,7);
-  ctx.fillStyle='#0b0e14'; ctx.fill();
-  ctx.restore();
-}
-
-/* ==========================================================================
-   12. EDITOR
-   ========================================================================== */
-let editCam={x:-6,y:-3,zoom:1};
-let selectedTool=null;
-let editingDrag=false;
-let mouseMx=0, mouseMy=0;
-
-function drawEditorOverlay(){
-  const w=screenToWorld(mouseMx,mouseMy);
-  const gx=Math.floor(w.x), gy=Math.floor(w.y);
-  const s=view.s;
-  ctx.strokeStyle='#4c9bff88'; ctx.lineWidth=1.5;
-  ctx.strokeRect(tx(gx), ty(gy+1), s, s);
-}
-
-const PALETTE=[
-  {cat:'Blocks', items:[
-    {label:'Block', make:(x,y)=>({type:'block',x,y})},
-    {label:'Slab (½)', make:(x,y)=>({type:'block',x,y,scaleY:0.5})},
-    {label:'Slope ↗', make:(x,y)=>({type:'slope',x,y})},
-    {label:'Slope ↘', make:(x,y)=>({type:'slope',x,y,rotation:180})},
-    {label:'D-Block', make:(x,y)=>({type:'block',x,y,specialFlags:['D_BLOCK']})},
-    {label:'H-Block', make:(x,y)=>({type:'block',x,y,specialFlags:['H_BLOCK']})},
-  ]},
-  {cat:'Hazards', items:[
-    {label:'Spike', make:(x,y)=>({type:'spike',x,y})},
-    {label:'Spike ↓', make:(x,y)=>({type:'spike',x,y,rotation:180})},
-    {label:'Saw', make:(x,y)=>({type:'saw',x,y})},
-  ]},
-  {cat:'Orbs', items:[
-    {label:'Yellow', make:(x,y)=>({type:'orb',x,y,sub:'yellow'})},
-    {label:'Pink', make:(x,y)=>({type:'orb',x,y,sub:'pink'})},
-    {label:'Red', make:(x,y)=>({type:'orb',x,y,sub:'red'})},
-    {label:'Blue', make:(x,y)=>({type:'orb',x,y,sub:'blue'})},
-    {label:'Green', make:(x,y)=>({type:'orb',x,y,sub:'green'})},
-    {label:'Black', make:(x,y)=>({type:'orb',x,y,sub:'black'})},
-  ]},
-  {cat:'Pads', items:[
-    {label:'Yellow', make:(x,y)=>({type:'pad',x,y,sub:'yellow'})},
-    {label:'Pink', make:(x,y)=>({type:'pad',x,y,sub:'pink'})},
-    {label:'Red', make:(x,y)=>({type:'pad',x,y,sub:'red'})},
-    {label:'Blue', make:(x,y)=>({type:'pad',x,y,sub:'blue'})},
-  ]},
-  {cat:'Portals', items:[
-    {label:'Cube', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'cube',scaleY:2})},
-    {label:'Ship', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ship',scaleY:2})},
-    {label:'Ball', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ball',scaleY:2})},
-    {label:'UFO', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ufo',scaleY:2})},
-    {label:'Wave', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'wave',scaleY:2})},
-    {label:'Spider', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'spider',scaleY:2})},
-    {label:'1x Speed', make:(x,y)=>({type:'portal',x,y,sub:'speed',param:1,scaleY:2})},
-    {label:'2x Speed', make:(x,y)=>({type:'portal',x,y,sub:'speed',param:2,scaleY:2})},
-  ]},
-  {cat:'Decoration', items:[
-    {label:'Dragon', make:(x,y)=>({type:'deco',x,y,sub:'dragon',zLayer:-1,scaleX:3,scaleY:3})},
-    {label:'Kraken', make:(x,y)=>({type:'deco',x,y,sub:'kraken',zLayer:-1,scaleY:4})},
-    {label:'Bubble', make:(x,y)=>({type:'deco',x,y,sub:'bubble',zLayer:-1})},
-    {label:'Moon', make:(x,y)=>({type:'deco',x,y,sub:'moon',zLayer:-1,scaleX:3,scaleY:3})},
-    {label:'Star', make:(x,y)=>({type:'deco',x,y,sub:'star',zLayer:-1})},
-    {label:'Cloud', make:(x,y)=>({type:'deco',x,y,sub:'cloud',zLayer:-1,scaleX:3,scaleY:2})},
-  ]},
-  {cat:'Triggers', items:[
-    {label:'Move', make:(x,y)=>({type:'trigger',x,y,sub:'move',
-        groupIds:[7],params:{dx:0,dy:-3,dur:1.2,ease:'easeInOut'}})},
-    {label:'Rotate', make:(x,y)=>({type:'trigger',x,y,sub:'rotate',
-        groupIds:[7],params:{deg:90,dur:1,ease:'easeInOut'}})},
-    {label:'Alpha', make:(x,y)=>({type:'trigger',x,y,sub:'alpha',
-        groupIds:[7],params:{to:0,dur:0.5}})},
-  ]},
-  {cat:'Tools', items:[
-    {label:'Goal', make:(x,y)=>({type:'goal',x,y})},
-    {label:'✖ Eraser', erase:true},
-  ]}
-];
-
-function buildPalette(){
-  const el=document.getElementById('palette');
-  el.innerHTML='';
-  for(const cat of PALETTE){
-    const h=document.createElement('h3'); h.textContent=cat.cat; el.appendChild(h);
-    for(const it of cat.items){
-      const b=document.createElement('button');
-      b.className='btn'+(selectedTool===it?' sel':'');
-      b.textContent=it.label;
-      b.onclick=()=>{ selectedTool=it; buildPalette(); };
-      el.appendChild(b);
-    }
-  }
-}
-buildPalette();
-
-function screenToWorld(mx,my){
-  return { x: view.x + mx/view.s, y: view.y + (H-my)/view.s };
-}
-function placeAt(mx,my){
-  if(!selectedTool) return;
-  const w=screenToWorld(mx,my);
-  const gx=Math.floor(w.x), gy=Math.floor(w.y);
-  if(selectedTool.erase){
-    for(let i=level.objects.length-1;i>=0;i--){
-      const o=level.objects[i], b=aabb(o);
-      if(gx>=b.x&&gx<b.x+b.w&&gy>=b.y&&gy<b.y+b.h) level.objects.splice(i,1);
-    }
-    gridDirty=true; rebuildGrid();
-    return;
-  }
-  const spec=selectedTool.make(gx,gy);
-  const o=mk(spec.type,spec.x,spec.y,spec);
-  level.objects.push(o);
-  gridDirty=true; rebuildGrid();
-}
-
-/* ==========================================================================
-   13. MAIN LOOP
-   ========================================================================== */
-let last=performance.now(), acc=0;
-function frame(now){
-  requestAnimationFrame(frame);
-  let dt=(now-last)/1000; last=now;
-  if(dt>0.25) dt=0.25;
-  acc+=dt;
-  if(titleOpen){ acc=0; titleCamX+=dt*4.5; render(); return; }
-  if(state==='complete'){ render(); updateHUD(); return; }
-  let guard=0;
-  while(acc>=TICK && guard++<600){
-    Input.beginTick();
-    tick(TICK);
-    acc-=TICK;
-  }
-  render();
-  updateHUD();
-}
-
-/* ==========================================================================
-   14. HUD
-   ========================================================================== */
-const hud=document.getElementById('hud');
-function updateHUD(){
-  const spd = SPEEDS[player.speedIdx];
-  const spdName = ['0.5×','1×','2×','3×','4×'][player.speedIdx];
-  const lvlName = currentLevelIdx >= 0 && MAIN_LEVELS[currentLevelIdx]
-    ? MAIN_LEVELS[currentLevelIdx].name : 'Custom';
-  const scene = getSceneAt(player.x);
-  const sceneTag = scene && scene.name ? ` · ${scene.name.toUpperCase()}` : '';
-  hud.innerHTML =
-    `<b>PULSE</b> &nbsp;·&nbsp; <b>${lvlName.toUpperCase()}</b>${sceneTag}<br>`+
-    `Mode <b>${player.mode.toUpperCase()}</b> &nbsp; Speed <b>${spdName}</b> (${spd.toFixed(1)} blk/s)<br>`+
-    `Gravity <b>${player.gravSign>0?'NORMAL':'INVERTED'}</b> &nbsp; Attempts <b>${attempts}</b><br>`+
-    `<span style="color:#8fa4c8">Space/Click = action · R = restart · E = editor</span>`;
-}
-
-/* ==========================================================================
-   15. INPUT BINDINGS
-   ========================================================================== */
-window.addEventListener('keydown',e=>{
-  if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')) return;
-  if(state==='complete'){ e.preventDefault(); advanceAfterComplete(); return; }
-  if(titleOpen){
-    if(e.code==='Space' || e.code==='Enter'){ e.preventDefault(); startLevel(0); }
-    else if(e.code==='KeyE'){ closeTitle(); setMode('edit'); }
-    return;
-  }
-  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){ e.preventDefault(); Input.down(); }
-  if(e.code==='KeyR'){ resetRun(); attempts=0; }
-  if(e.code==='KeyE'){ toggleEditor(); }
-});
-window.addEventListener('keyup',e=>{
-  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW') Input.up();
-});
-canvas.addEventListener('mousedown',e=>{
-  if(titleOpen || state==='complete') return;
-  if(state==='play'){ Input.down(); return; }
-  if(e.button===2){ selectedTool={erase:true,label:'Eraser'}; }
-  editingDrag=true;
-  placeAt(e.offsetX*devicePixelRatio, e.offsetY*devicePixelRatio);
-});
-window.addEventListener('mouseup',()=>{
-  if(state==='play') Input.up();
-  editingDrag=false;
-});
-canvas.addEventListener('mousemove',e=>{
-  const mx=e.offsetX*devicePixelRatio, my=e.offsetY*devicePixelRatio;
-  mouseMx=mx; mouseMy=my;
-  if(titleOpen || state==='complete') return;
-  if(state==='play'||!editingDrag) return;
-  placeAt(mx,my);
-});
-canvas.addEventListener('contextmenu',e=>e.preventDefault());
-
-let panning=false, panStart={x:0,y:0,cx:0,cy:0};
-canvas.addEventListener('mousedown',e=>{
-  if(titleOpen) return;
-  if(state==='edit' && e.button===1){
-    panning=true;
-    panStart={x:e.clientX,y:e.clientY,cx:editCam.x,cy:editCam.y};
-  }
-},true);
-window.addEventListener('mousemove',e=>{
-  if(panning){
-    editCam.x = panStart.cx - (e.clientX-panStart.x)/(PX*editCam.zoom);
-    editCam.y = panStart.cy + (e.clientY-panStart.y)/(PX*editCam.zoom);
-  }
-},true);
-window.addEventListener('mouseup',()=>{ panning=false; },true);
-
-canvas.addEventListener('wheel',e=>{
-  if(titleOpen) return;
-  if(state!=='edit') return;
-  e.preventDefault();
-  editCam.zoom = clamp(editCam.zoom * (e.deltaY>0?0.9:1.1), 0.35, 3);
-},{passive:false});
-
-/* ==========================================================================
-   16. TOOLBAR
-   ========================================================================== */
-const btnPlay=document.getElementById('btnPlay');
-const btnEdit=document.getElementById('btnEdit');
-function setMode(m){
-  state=m;
-  document.getElementById('palette').style.display = m==='edit'?'block':'none';
-  btnPlay.classList.toggle('on', m==='play');
-  btnEdit.classList.toggle('on', m==='edit');
-  if(m==='edit'){
-    editCam.x = player.x-5; editCam.y = player.y-4.5;
-    selectedTool = PALETTE[0].items[0];
-    buildPalette();
-  } else {
-    resetRun(); attempts=0;
-  }
-}
-btnPlay.onclick=()=>setMode('play');
-btnEdit.onclick=()=>setMode('edit');
-document.getElementById('btnRestart').onclick=()=>{ resetRun(); attempts=0; };
-document.getElementById('btnMenu').onclick=()=>{ showTitleScreen(); };
-document.getElementById('btnExport').onclick=()=>{
-  const blob=new Blob([JSON.stringify(serializeLevel(),null,2)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob); a.download='level.json'; a.click();
-};
-document.getElementById('btnImport').onclick=()=>{
-  const inp=document.createElement('input');
-  inp.type='file'; inp.accept='.json';
-  inp.onchange=()=>{
-    const f=inp.files[0]; if(!f) return;
-    const r=new FileReader();
-    r.onload=()=>{
-      try{
-        const d=JSON.parse(r.result);
-        deserializeLevel(d);
-        closeTitle(); setMode('edit');
-        toast('Imported "'+(level.meta.name||'level')+'"');
-      }catch(err){ alert('Bad level JSON: '+err.message); }
-    };
-    r.readAsText(f);
-  };
-  inp.click();
-};
-document.getElementById('btnPublish').onclick=()=>{
-  const payload = b64urlEncode(JSON.stringify(serializeLevel()));
-  const link = location.origin + location.pathname + '#lvl=' + payload;
-  navigator.clipboard.writeText(link).then(
-    ()=>toast('Share link copied ('+link.length+' chars)'),
-    ()=>toast('Link: '+link.slice(0,80)+'…')
-  );
-};
-function toggleEditor(){ setMode(state==='edit'?'play':'edit'); }
-
-/* ==========================================================================
-   17. TITLE SCREEN
-   ========================================================================== */
-function showTitleScreen(){
-  titleOpen = true;
-  titleCamX = -6; titleCamY = -3;
-  state = 'play';
-  document.getElementById('titleScreen').classList.remove('hidden');
-  document.body.classList.add('title-mode');
-  document.getElementById('palette').style.display = 'none';
-  document.getElementById('completeOverlay').classList.remove('show');
-  buildLevelSelect();
-}
-function closeTitle(){
-  if(!titleOpen) return;
-  titleOpen = false;
-  document.getElementById('titleScreen').classList.add('hidden');
-  document.body.classList.remove('title-mode');
-  Input.held = false; Input._pBuf = false; Input._rBuf = false;
-  camX = player.x - 5; camY = player.y - 4.5;
-  acc = 0;
-}
-function startLevel(idx){
-  loadMainLevel(idx);
-  closeTitle();
-  setMode('play');
-  state = 'play';
-}
-function buildLevelSelect(){
-  const el = document.getElementById('levelSelect');
-  el.innerHTML = '';
-  for(let i=0;i<MAIN_LEVELS.length;i++){
-    const lvl = MAIN_LEVELS[i];
-    const b = document.createElement('button');
-    b.innerHTML = `<span class="num">${i+1}</span>` +
-                  `<span class="nm">${lvl.name}</span>` +
-                  `<span class="diff">${lvl.diff}</span>`;
-    b.onclick = () => startLevel(i);
-    el.appendChild(b);
-  }
-}
-document.getElementById('tsEdit').onclick = () => {
-  closeTitle();
-  level = MAIN_LEVELS[0].build();
-  rebuildGrid();
-  resetRun();
-  setMode('edit');
-};
-
-/* ==========================================================================
-   18. SHARE HELPERS
-   ========================================================================== */
-function b64urlEncode(str){
-  const bytes = new TextEncoder().encode(str);
-  let bin=''; for(const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-}
-function b64urlDecode(s){
-  s = s.replace(/-/g,'+').replace(/_/g,'/');
-  while(s.length % 4) s += '=';
-  const bin = atob(s);
-  const bytes = new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
-}
-function serializeLevel(){
-  return {
-    v:1,
-    meta:{
-      name: level.meta.name || 'Untitled',
-      finishX: level.meta.finishX || 0,
-      scenes: level.meta.scenes || null
-    },
-    objects: level.objects.map(o=>({
-      id:o.id, type:o.type, x:o.x, y:o.y,
-      rotation:o.rotation, scaleX:o.scaleX, scaleY:o.scaleY, zLayer:o.zLayer,
-      groupIds:o.groupIds.slice(), specialFlags:o.specialFlags.slice(),
-      sub:o.sub, param:o.param, params:o.params
-    }))
-  };
-}
-function deserializeLevel(d){
-  if(!d || !Array.isArray(d.objects)) throw new Error('Not a level file');
-  const objs = d.objects.map(o=>{
-    const n = mk(o.type, o.x, o.y, {
-      rotation: o.rotation || 0,
-      scaleX: o.scaleX !== undefined ? o.scaleX : 1,
-      scaleY: o.scaleY !== undefined ? o.scaleY : 1,
-      zLayer: o.zLayer !== undefined ? o.zLayer : 1,
-      groupIds: o.groupIds || [],
-      specialFlags: o.specialFlags || [],
-      sub: o.sub || null,
-      param: o.param !== undefined ? o.param : null,
-      params: o.params || null
-    });
-    if(o.id !== undefined) n.id = o.id;
-    return n;
-  });
-  level = { objects: objs, meta: d.meta || { name:'Imported', finishX: 0 } };
-  idCounter = Math.max(1, ...objs.map(o=>o.id)) + 1;
-  gridDirty = true; rebuildGrid();
-  resetRun(); attempts = 0;
-  currentLevelIdx = -1;
-  completed = false;
-}
-function handleHash(){
-  const h = location.hash.slice(1);
-  if(!h) return false;
-  const params = new URLSearchParams(h);
-  if(params.has('lvl')){
-    try{
-      deserializeLevel(JSON.parse(b64urlDecode(params.get('lvl'))));
-      closeTitle(); setMode('edit');
-      toast('Level loaded from link');
-      return true;
-    }catch(err){ toast('Bad level link'); }
-  }
-  return false;
-}
-
-/* ==========================================================================
-   19. TOAST
-   ========================================================================== */
-let toastT=0;
-function toast(msg){
-  const el=document.getElementById('toast');
-  el.textContent=msg; el.classList.add('show');
-  clearTimeout(toastT);
-  toastT=setTimeout(()=>el.classList.remove('show'),2200);
-}
-
-/* ==========================================================================
-   20. BOOT
-   ========================================================================== */
-loadMainLevel(0);
-camX = player.x-5; camY = player.y-4.5;
-document.body.classList.add('title-mode');
-buildLevelSelect();
-if(!handleHash()){
-  showTitleScreen();
-  requestAnimationFrame(frame);
-} else {
-  requestAnimationFrame(frame);
-}
-</script>
-</body>
-</html>
+  ctx.beginPath(); ctx.arc(-w*0.15, -h*0.10, w*0.04, 
