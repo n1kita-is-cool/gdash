@@ -100,7 +100,7 @@
   <button id="btnRestart">⟲ Restart</button>
   <button id="btnExport">⭳ Export</button>
   <button id="btnImport">⭱ Import</button>
-  <button id="btnPublish">☁ Publish</button>
+  <button id="btnPublish">☁ Share</button>
 </div>
 
 <div id="completeOverlay">
@@ -127,6 +127,14 @@ const Ease={
     if(t<1/d)return n*t*t; if(t<2/d)return n*(t-=1.5/d)*t+.75;
     if(t<2.5/d)return n*(t-=2.25/d)*t+.9375; return n*(t-=2.625/d)*t+.984375;}
 };
+function hexToRgb(h){
+  const n=parseInt(h.slice(1),16);
+  return [(n>>16)&255,(n>>8)&255,n&255];
+}
+function lerpColor(a,b,t){
+  const pa=hexToRgb(a), pb=hexToRgb(b);
+  return `rgb(${Math.round(lerp(pa[0],pb[0],t))},${Math.round(lerp(pa[1],pb[1],t))},${Math.round(lerp(pa[2],pb[2],t))})`;
+}
 
 /* ==========================================================================
    1. PHYSICS CONSTANTS
@@ -158,9 +166,7 @@ function mk(type,x,y,extra){
     _act:false
   }, extra||{});
 }
-function aabb(o){
-  return { x:o.x+o.ox, y:o.y+o.oy, w:o.scaleX, h:o.scaleY };
-}
+function aabb(o){ return { x:o.x+o.ox, y:o.y+o.oy, w:o.scaleX, h:o.scaleY }; }
 const hasFlag=(o,f)=>o.specialFlags && o.specialFlags.indexOf(f)>=0;
 
 let grid = new Map();
@@ -188,7 +194,7 @@ function queryGrid(x0,y0,x1,y1){
 }
 
 /* ==========================================================================
-   3. LEVEL BUILDERS — hand-designed, no cheese routes
+   3. LEVEL BUILDERS
    ========================================================================== */
 let level = { objects:[], meta:{name:"Untitled"} };
 let currentLevelIdx = 0;
@@ -205,72 +211,22 @@ function makeLevel1(){
   idCounter = 1;
   const objs=[];
   const add=(t,x,y,e)=>{const o=mk(t,x,y,e); objs.push(o); return o;};
-
-  /* Ground with two pits */
-  buildGround(objs, -16, 40);
-  buildGround(objs, 43, 80);   // pit at 41-42
-  buildGround(objs, 84, 150);  // pit at 81-83
-
-  /* Section A: single spikes */
-  add('spike', 8, 0);
-  add('spike', 14, 0);
-  add('spike', 20, 0);
-
-  /* Section B: 1-tall block wall */
+  buildGround(objs, -16, 40); buildGround(objs, 43, 80); buildGround(objs, 84, 150);
+  add('spike', 8, 0); add('spike', 14, 0); add('spike', 20, 0);
   add('block', 27, 0);
-
-  /* Section C: double spike */
-  add('spike', 33, 0);
-  add('spike', 34, 0);
-
-  /* Pit at 41-42 */
-
-  /* Section D: single spike after pit */
+  add('spike', 33, 0); add('spike', 34, 0);
   add('spike', 48, 0);
-
-  /* Section E: 1-tall block wall */
   add('block', 55, 0);
-
-  /* Section F: triple spike (tight) */
-  add('spike', 61, 0);
-  add('spike', 62, 0);
-  add('spike', 63, 0);
-
-  /* Section G: wall */
+  add('spike', 61, 0); add('spike', 62, 0); add('spike', 63, 0);
   add('block', 70, 0);
-
-  /* Section H: single spike */
   add('spike', 76, 0);
-
-  /* Pit at 81-83 */
-
-  /* Section I: spikes after pit */
-  add('spike', 89, 0);
-  add('spike', 95, 0);
-  add('spike', 96, 0);
-
-  /* Section J: wall */
+  add('spike', 89, 0); add('spike', 95, 0); add('spike', 96, 0);
   add('block', 103, 0);
-
-  /* Section K: triple spike */
-  add('spike', 109, 0);
-  add('spike', 110, 0);
-  add('spike', 111, 0);
-
-  /* Section L: wall */
+  add('spike', 109, 0); add('spike', 110, 0); add('spike', 111, 0);
   add('block', 118, 0);
-
-  /* Section M: mixed */
-  add('spike', 124, 0);
-  add('spike', 130, 0);
-  add('spike', 131, 0);
-  add('block', 138, 0);
-  add('spike', 144, 0);
-  add('spike', 145, 0);
-
-  /* Goal marker */
-  const finish = add('goal', 150, 0);
-
+  add('spike', 124, 0); add('spike', 130, 0); add('spike', 131, 0);
+  add('block', 138, 0); add('spike', 144, 0); add('spike', 145, 0);
+  add('goal', 150, 0);
   return { objects: objs, meta: { name:'Warmup', finishX: 150 } };
 }
 
@@ -278,58 +234,29 @@ function makeLevel2(){
   idCounter = 1;
   const objs=[];
   const add=(t,x,y,e)=>{const o=mk(t,x,y,e); objs.push(o); return o;};
-
-  /* Cube section 1 */
   buildGround(objs, -16, 50);
-  add('spike', 8, 0);
-  add('spike', 14, 0);
-  add('spike', 15, 0);
+  add('spike', 8, 0); add('spike', 14, 0); add('spike', 15, 0);
   add('block', 22, 0);
-  add('spike', 29, 0);
-  add('spike', 35, 0);
-  add('spike', 36, 0);
-  add('block', 43, 0);
-  add('spike', 48, 0);
-
-  /* Ship section 51-131 */
-  buildGround(objs, 51, 132);
-  buildCeiling(objs, 51, 131, 6);
-
-  /* Floor pillars */
+  add('spike', 29, 0); add('spike', 35, 0); add('spike', 36, 0);
+  add('block', 43, 0); add('spike', 48, 0);
+  buildGround(objs, 51, 132); buildCeiling(objs, 51, 131, 6);
   add('block', 60, 0); add('block', 60, 1); add('block', 60, 2);
   add('block', 80, 0); add('block', 80, 1); add('block', 80, 2);
   add('block', 100, 0); add('block', 100, 1);
   add('block', 120, 0); add('block', 120, 1); add('block', 120, 2);
-
-  /* Ceiling pillars */
   add('block', 70, 3); add('block', 70, 4); add('block', 70, 5);
   add('block', 90, 3); add('block', 90, 4); add('block', 90, 5);
   add('block', 110, 4); add('block', 110, 5);
-
-  /* Portals */
   add('portal', 50, 0, {sub:'gamemode', param:'ship', scaleY:2});
   add('portal', 131, 0, {sub:'gamemode', param:'cube', scaleY:2});
-
-  /* Cube section 2 */
   buildGround(objs, 133, 210);
-  add('spike', 139, 0);
-  add('spike', 145, 0);
-  add('spike', 146, 0);
+  add('spike', 139, 0); add('spike', 145, 0); add('spike', 146, 0);
   add('block', 153, 0);
-  add('spike', 160, 0);
-  add('spike', 166, 0);
-  add('spike', 167, 0);
-  add('spike', 168, 0);
+  add('spike', 160, 0); add('spike', 166, 0); add('spike', 167, 0); add('spike', 168, 0);
   add('block', 175, 0);
-  add('spike', 182, 0);
-  add('spike', 188, 0);
-  add('spike', 189, 0);
-  add('block', 196, 0);
-  add('spike', 202, 0);
-  add('spike', 203, 0);
-
-  const finish = add('goal', 210, 0);
-
+  add('spike', 182, 0); add('spike', 188, 0); add('spike', 189, 0);
+  add('block', 196, 0); add('spike', 202, 0); add('spike', 203, 0);
+  add('goal', 210, 0);
   return { objects: objs, meta: { name:'Flight', finishX: 210 } };
 }
 
@@ -337,80 +264,148 @@ function makeLevel3(){
   idCounter = 1;
   const objs=[];
   const add=(t,x,y,e)=>{const o=mk(t,x,y,e); objs.push(o); return o;};
-
-  /* Cube intro */
   buildGround(objs, -16, 40);
-  add('spike', 8, 0);
-  add('spike', 14, 0);
-  add('spike', 15, 0);
-  add('block', 22, 0);
-  add('spike', 29, 0);
-  add('spike', 35, 0);
-
-  /* Ball section 42-100 */
-  buildGround(objs, 42, 101);
-  buildCeiling(objs, 42, 100, 5);
-
-  /* Floor spikes force flip to ceiling */
-  add('spike', 50, 0);
-  add('spike', 68, 0);
-  add('spike', 86, 0);
-
-  /* Ceiling spikes force flip back to floor */
-  add('spike', 59, 4, {rotation:180});
-  add('spike', 77, 4, {rotation:180});
-  add('spike', 95, 4, {rotation:180});
-
+  add('spike', 8, 0); add('spike', 14, 0); add('spike', 15, 0);
+  add('block', 22, 0); add('spike', 29, 0); add('spike', 35, 0);
+  buildGround(objs, 42, 101); buildCeiling(objs, 42, 100, 5);
+  add('spike', 50, 0); add('spike', 68, 0); add('spike', 86, 0);
+  add('spike', 59, 4, {rotation:180}); add('spike', 77, 4, {rotation:180}); add('spike', 95, 4, {rotation:180});
   add('portal', 41, 0, {sub:'gamemode', param:'ball', scaleY:2});
   add('portal', 101, 0, {sub:'gamemode', param:'cube', scaleY:2});
-
-  /* Cube transition */
   buildGround(objs, 102, 120);
-  add('spike', 108, 0);
-  add('spike', 114, 0);
-
-  /* Wave section 122-175 */
-  buildGround(objs, 122, 176);
-  buildCeiling(objs, 122, 175, 5);
-
-  /* Floor pillars */
+  add('spike', 108, 0); add('spike', 114, 0);
+  buildGround(objs, 122, 176); buildCeiling(objs, 122, 175, 5);
   add('block', 132, 0); add('block', 132, 1);
   add('block', 146, 0); add('block', 146, 1);
   add('block', 160, 0); add('block', 160, 1);
-
-  /* Ceiling pillars */
   add('block', 139, 3); add('block', 139, 4);
   add('block', 153, 3); add('block', 153, 4);
   add('block', 167, 3); add('block', 167, 4);
-
   add('portal', 121, 0, {sub:'gamemode', param:'wave', scaleY:2});
   add('portal', 176, 0, {sub:'gamemode', param:'cube', scaleY:2});
-
-  /* Final cube */
   buildGround(objs, 177, 250);
-  add('spike', 184, 0);
-  add('spike', 190, 0);
-  add('spike', 191, 0);
+  add('spike', 184, 0); add('spike', 190, 0); add('spike', 191, 0);
   add('block', 198, 0);
-  add('spike', 205, 0);
-  add('spike', 211, 0);
-  add('spike', 212, 0);
-  add('spike', 213, 0);
-  add('block', 221, 0);
-  add('spike', 228, 0);
-  add('spike', 234, 0);
-  add('spike', 235, 0);
+  add('spike', 205, 0); add('spike', 211, 0); add('spike', 212, 0); add('spike', 213, 0);
+  add('block', 221, 0); add('spike', 228, 0);
+  add('spike', 234, 0); add('spike', 235, 0);
   add('block', 242, 0);
-
-  const finish = add('goal', 250, 0);
-
+  add('goal', 250, 0);
   return { objects: objs, meta: { name:'Flux', finishX: 250 } };
+}
+
+/* ==========================================================================
+   3b. LEVEL 4 — MYTHOS (scene changes, dragons, krakens)
+   ========================================================================== */
+function makeLevel4(){
+  idCounter = 1;
+  const objs=[];
+  const add=(t,x,y,e)=>{const o=mk(t,x,y,e); objs.push(o); return o;};
+
+  const scenes = [
+    { x: -20, top:'#1a0d2e', bot:'#4a1f5d', name:'Storm' },
+    { x: 55,  top:'#2a0a1e', bot:'#6a1a2a', name:'Dragon Peak' },
+    { x: 130, top:'#0a1a2e', bot:'#0a3a5d', name:'Abyss' },
+    { x: 200, top:'#1a0505', bot:'#4a1a0a', name:'Molten' },
+    { x: 270, top:'#0a0a1a', bot:'#1a0a2e', name:'Void' }
+  ];
+
+  /* ---------- STORM (cube intro) ---------- */
+  buildGround(objs, -16, 50);
+  add('spike', 8, 0);
+  add('spike', 14, 0); add('spike', 15, 0);
+  add('block', 22, 0);
+  add('spike', 29, 0);
+  add('spike', 35, 0); add('spike', 36, 0);
+  add('block', 43, 0);
+  add('spike', 48, 0);
+
+  /* storm clouds */
+  add('deco', 5, 7, {sub:'cloud', zLayer:-1, scaleX:3, scaleY:2});
+  add('deco', 20, 8, {sub:'cloud', zLayer:-1, scaleX:4, scaleY:2});
+  add('deco', 38, 7, {sub:'cloud', zLayer:-1, scaleX:3, scaleY:2});
+
+  /* ---------- DRAGON PEAK (ship) ---------- */
+  buildGround(objs, 51, 132);
+  buildCeiling(objs, 51, 131, 6);
+
+  add('block', 60, 0); add('block', 60, 1); add('block', 60, 2);
+  add('block', 80, 0); add('block', 80, 1); add('block', 80, 2);
+  add('block', 100, 0); add('block', 100, 1);
+  add('block', 120, 0); add('block', 120, 1); add('block', 120, 2);
+
+  add('block', 70, 3); add('block', 70, 4); add('block', 70, 5);
+  add('block', 90, 3); add('block', 90, 4); add('block', 90, 5);
+  add('block', 110, 4); add('block', 110, 5);
+
+  add('portal', 50, 0, {sub:'gamemode', param:'ship', scaleY:2});
+  add('portal', 131, 0, {sub:'gamemode', param:'cube', scaleY:2});
+
+  /* dragons in the sky */
+  add('deco', 55, 8, {sub:'dragon', zLayer:-1, scaleX:3, scaleY:3});
+  add('deco', 72, 9, {sub:'dragon', zLayer:-1, scaleX:2.5, scaleY:2.5});
+  add('deco', 88, 8, {sub:'dragon', zLayer:-1, scaleX:3.5, scaleY:3.5});
+  add('deco', 105, 10, {sub:'dragon', zLayer:-1, scaleX:2.5, scaleY:2.5});
+  add('deco', 122, 8, {sub:'dragon', zLayer:-1, scaleX:3, scaleY:3});
+
+  /* ---------- ABYSS (wave) ---------- */
+  buildGround(objs, 133, 200);
+  buildCeiling(objs, 133, 199, 5);
+
+  add('block', 145, 0); add('block', 145, 1); add('block', 145, 2);
+  add('block', 165, 0); add('block', 165, 1);
+  add('block', 180, 0); add('block', 180, 1); add('block', 180, 2);
+
+  add('block', 155, 3); add('block', 155, 4);
+  add('block', 175, 3); add('block', 175, 4);
+  add('block', 190, 4);
+
+  add('portal', 132, 0, {sub:'gamemode', param:'wave', scaleY:2});
+  add('portal', 201, 0, {sub:'gamemode', param:'cube', scaleY:2});
+
+  /* krakens rising from the deep */
+  add('deco', 140, -2, {sub:'kraken', zLayer:-1, scaleY:4});
+  add('deco', 160, -2, {sub:'kraken', zLayer:-1, scaleY:4.5});
+  add('deco', 185, -2, {sub:'kraken', zLayer:-1, scaleY:4});
+
+  /* bubbles */
+  for(let x=138; x<200; x+=7){
+    add('deco', x, 1 + Math.random()*3, {sub:'bubble', zLayer:-1});
+  }
+
+  /* ---------- MOLTEN (cube) ---------- */
+  buildGround(objs, 202, 270);
+  add('spike', 210, 0);
+  add('spike', 218, 0); add('spike', 219, 0);
+  add('block', 226, 0);
+  add('spike', 233, 0);
+  add('spike', 240, 0); add('spike', 241, 0); add('spike', 242, 0);
+  add('block', 250, 0);
+  add('spike', 258, 0);
+  add('spike', 265, 0); add('spike', 266, 0);
+
+  /* ---------- VOID (final cube) ---------- */
+  buildGround(objs, 271, 290);
+  add('spike', 278, 0);
+  add('spike', 285, 0); add('spike', 286, 0);
+
+  /* stars + moon */
+  for(let i=0; i<22; i++){
+    add('deco', 268 + Math.random()*28, 5 + Math.random()*8, {sub:'star', zLayer:-1});
+  }
+  add('deco', 280, 8, {sub:'moon', zLayer:-1, scaleX:3, scaleY:3});
+
+  /* ---------- GOAL ---------- */
+  add('goal', 290, 0);
+
+  return { objects: objs, meta: { name:'Mythos', finishX: 290, scenes } };
 }
 
 const MAIN_LEVELS = [
   { name:'Warmup', diff:'EASY',   build: makeLevel1 },
   { name:'Flight', diff:'MEDIUM', build: makeLevel2 },
-  { name:'Flux',   diff:'HARD',   build: makeLevel3 }
+  { name:'Flux',   diff:'HARD',   build: makeLevel3 },
+  { name:'Mythos', diff:'EXPERT', build: makeLevel4 }
 ];
 
 function loadMainLevel(idx){
@@ -424,13 +419,34 @@ function loadMainLevel(idx){
 }
 
 /* ==========================================================================
+   3c. SCENE HELPERS
+   ========================================================================== */
+function getSceneAt(x){
+  const scenes = level.meta && level.meta.scenes;
+  if(!scenes || !scenes.length) return null;
+  let next = null, prev = scenes[0];
+  for(let i=0;i<scenes.length;i++){
+    if(scenes[i].x <= x) prev = scenes[i];
+    else { next = scenes[i]; break; }
+  }
+  if(!next) return prev;
+  const blend = 20;
+  const startBlend = next.x - blend;
+  if(x < startBlend) return prev;
+  const t = clamp((x - startBlend) / blend, 0, 1);
+  const tk = t*t*(3-2*t);
+  return {
+    top: lerpColor(prev.top, next.top, tk),
+    bot: lerpColor(prev.bot, next.bot, tk),
+    name: tk < 0.5 ? prev.name : next.name
+  };
+}
+
+/* ==========================================================================
    4. PLAYER ENTITY
    ========================================================================== */
 class Player {
-  constructor(x,y){
-    this.reset(x,y);
-    this.orbsUsed = new Set();
-  }
+  constructor(x,y){ this.reset(x,y); this.orbsUsed = new Set(); }
   reset(x,y){
     this.x=x; this.y=y; this.vy=0; this.vx=SPEEDS[1];
     this.mode='cube'; this.gravSign=1; this.scale=1;
@@ -459,12 +475,11 @@ let deathTimer=0;
 let mirror=1;
 let effects=[];
 let camX=0, camY=0;
-
 let titleOpen = true;
 let titleCamX = -6, titleCamY = -3;
 
 /* ==========================================================================
-   6. INPUT STATE MACHINE
+   6. INPUT
    ========================================================================== */
 const Input = {
   held:false, pressed:false, released:false,
@@ -483,9 +498,7 @@ function stepPlayer(p, dt, inp){
   if(!p.alive) return;
   const held=inp.held, pressed=inp.pressed;
   const gs=p.gravSign;
-
   p.prevBottom=p.bottom; p.prevTop=p.top;
-
   switch(p.mode){
     case 'cube':
       if(p.grounded && (pressed||held)){ p.vy=JUMP*gs; p.grounded=false; }
@@ -519,28 +532,22 @@ function stepPlayer(p, dt, inp){
       if(pressed) p.gravSign*=-1;
       break;
   }
-
   let g = GRAV;
   if(p.mode==='ship')       g = GRAV*SHIP_G;
   else if(p.mode==='swing') g = GRAV*0.5;
   else if(p.mode==='wave')  g = 0;
-
   if(!(p.dashActive && held)) p.vy -= g * p.gravSign * dt;
   else p.vy = 0;
-
   const maxV = (p.mode==='ship') ? SHIP_MAX : MAXFALL;
   p.vy = clamp(p.vy, -maxV, maxV);
-
   p.vx = SPEEDS[p.speedIdx];
   p.x += p.vx*dt;
   p.y += p.vy*dt;
-
   p.grounded = false;
   collideSlopes(p);
   collideSolids(p);
   collideHazards(p);
   collideInteractables(p, inp);
-
   if(p.mode==='cube' || p.mode==='ball'){
     if(!p.grounded) p.rot += 400*dt*p.gravSign;
     else p.rot = Math.round(p.rot/90)*90;
@@ -549,16 +556,9 @@ function stepPlayer(p, dt, inp){
   } else {
     p.rot = lerp(p.rot, 0, 0.15);
   }
-
   if(gridDirty){ rebuildGrid(); gridDirty=false; }
 }
-
-function die(p){
-  if(!p.alive) return;
-  p.alive=false;
-  deathTimer=0.42;
-}
-
+function die(p){ if(!p.alive) return; p.alive=false; deathTimer=0.42; }
 function resetRun(){
   player = new Player(0,0.5);
   player2 = null;
@@ -570,7 +570,6 @@ function resetRun(){
   gridDirty=true; rebuildGrid();
   deathTimer=0;
 }
-
 function completeLevel(){
   if(completed) return;
   completed = true;
@@ -584,16 +583,11 @@ function completeLevel(){
     sub.textContent = 'All levels cleared! — press any key for menu';
   }
 }
-
 function advanceAfterComplete(){
   document.getElementById('completeOverlay').classList.remove('show');
   const nextIdx = currentLevelIdx + 1;
-  if(nextIdx < MAIN_LEVELS.length){
-    loadMainLevel(nextIdx);
-    state = 'play';
-  } else {
-    showTitleScreen();
-  }
+  if(nextIdx < MAIN_LEVELS.length){ loadMainLevel(nextIdx); state = 'play'; }
+  else showTitleScreen();
 }
 
 /* ==========================================================================
@@ -602,7 +596,6 @@ function advanceAfterComplete(){
 function overlapBox(p,b){
   return p.right>b.x && p.left<b.x+b.w && p.top>b.y && p.bottom<b.y+b.h;
 }
-
 function collideSlopes(p){
   if(p.gravSign<0) return;
   const set = queryGrid(p.left-1,p.bottom-2,p.right+1,p.top+1);
@@ -613,9 +606,7 @@ function collideSlopes(p){
     if(p.top<b.y||p.bottom>b.y+b.h+0.6) continue;
     const px=clamp(p.x,b.x,b.x+b.w);
     const slope=b.h/b.w;
-    const surf = (o.rotation===180||o.rotation===-180)
-      ? b.y+b.h-(px-b.x)*slope
-      : b.y+(px-b.x)*slope;
+    const surf = (o.rotation===180||o.rotation===-180) ? b.y+b.h-(px-b.x)*slope : b.y+(px-b.x)*slope;
     if(p.bottom<surf && p.bottom>surf-1.4){
       p.y=surf+p.half;
       if(p.vy<0) p.vy=0;
@@ -623,7 +614,6 @@ function collideSlopes(p){
     }
   }
 }
-
 function collideSolids(p){
   const set=queryGrid(p.left-0.6,p.bottom-0.6,p.right+0.6,p.top+0.6);
   const eps=0.05;
@@ -631,8 +621,6 @@ function collideSolids(p){
     if(o.type!=='block') continue;
     const b=aabb(o);
     if(!overlapBox(p,b)) continue;
-
-    /* Wave: die on any solid unless D_BLOCK */
     if(p.mode==='wave'){
       if(hasFlag(o,'D_BLOCK')){
         const bt=b.y+b.h, bb=b.y;
@@ -642,20 +630,15 @@ function collideSolids(p){
       if(hasFlag(o,'S_BLOCK')) p.dashActive=false;
       die(p); return;
     }
-
     if(hasFlag(o,'S_BLOCK')) p.dashActive=false;
-
     const bt=b.y+b.h, bb=b.y;
     const topContact = p.prevBottom >= bt-eps;
     const botContact = p.prevTop    <= bb+eps;
-
-    /* Ship: ceiling and floor contacts are both safe */
     if(p.mode==='ship'){
       if(botContact && p.vy > 0){ p.y = bb - p.half; p.vy = 0; continue; }
       if(topContact && p.vy < 0){ p.y = bt + p.half; p.vy = 0; p.grounded = true; continue; }
       die(p); return;
     }
-
     if(topContact && p.vy<=0.001){
       if(p.gravSign>0){ p.y=bt+p.half; p.vy=0; p.grounded=true; }
       else if(hasFlag(o,'H_BLOCK')){ p.y=bt+p.half; p.vy=0; }
@@ -672,7 +655,6 @@ function collideSolids(p){
     }
   }
 }
-
 function spikeBox(o){
   const b=aabb(o);
   const w=0.30*Math.abs(o.scaleX), h=0.60*Math.abs(o.scaleY);
@@ -686,9 +668,7 @@ function collideHazards(p){
   for(const o of set){
     if(o.type==='spike'){
       const s=spikeBox(o);
-      if(hb.x<s.x+s.w && hb.x+hb.w>s.x && hb.y<s.y+s.h && hb.y+hb.h>s.y){
-        die(p); return;
-      }
+      if(hb.x<s.x+s.w && hb.x+hb.w>s.x && hb.y<s.y+s.h && hb.y+hb.h>s.y){ die(p); return; }
     } else if(o.type==='saw'){
       const b=aabb(o);
       const cx=b.x+b.w/2, cy=b.y+b.h/2;
@@ -698,7 +678,6 @@ function collideHazards(p){
     }
   }
 }
-
 function spiderTeleport(p){
   const dir = -p.gravSign;
   const set=queryGrid(p.x-1,Math.min(p.y,p.y+dir*30),p.x+1,Math.max(p.y,p.y+dir*30));
@@ -720,7 +699,6 @@ function spiderTeleport(p){
   p.gravSign *= -1;
   p.vy = 0;
 }
-
 function applyOrb(p,o){
   p.orbsUsed.add(o.id);
   switch(o.sub){
@@ -767,13 +745,10 @@ function applyPortal(p,o){
       } else if(o.param==='off'){ player2=null; }
       break;
     case 'teleport':
-      if(o.params && o.params.exitX!==undefined){
-        p.x=o.params.exitX; p.y=o.params.exitY;
-      }
+      if(o.params && o.params.exitX!==undefined){ p.x=o.params.exitX; p.y=o.params.exitY; }
       break;
   }
 }
-
 function collideInteractables(p, inp){
   const now=new Set();
   const set=queryGrid(p.left-0.6,p.bottom-0.6,p.right+0.6,p.top+0.6);
@@ -788,7 +763,6 @@ function collideInteractables(p, inp){
     if(!overlapBox(p,b)) continue;
     now.add(o.id);
     const wasTouching = p.touching.has(o.id);
-
     if(o.type==='orb'){
       if((inp.pressed||inp.held) && !p.orbsUsed.has(o.id)) applyOrb(p,o);
     } else if(o.type==='pad'){
@@ -806,13 +780,11 @@ function collideInteractables(p, inp){
 function groupObjects(gid){
   return level.objects.filter(o=>o.groupIds && o.groupIds.indexOf(gid)>=0);
 }
-
 function fireTrigger(t){
   const P=t.params||{};
   const targets = (t.groupIds||[]).map(groupObjects);
   const flat=[];
   for(const g of targets) for(const o of g) flat.push(o);
-
   switch(t.sub){
     case 'move':
       effects.push({
@@ -820,8 +792,7 @@ function fireTrigger(t){
         ease:Ease[P.ease]||Ease.linear,
         fx:flat.map(o=>o.ox), fy:flat.map(o=>o.oy),
         dx:P.dx||0, dy:P.dy||0
-      });
-      break;
+      }); break;
     case 'rotate': {
       const pivot = P.centerGroup!==undefined ? groupObjects(P.centerGroup)[0] : null;
       effects.push({
@@ -829,40 +800,24 @@ function fireTrigger(t){
         ease:Ease[P.ease]||Ease.linear, deg:P.deg||90,
         px: pivot?pivot.x:player.x, py: pivot?pivot.y:player.y,
         bx:flat.map(o=>o.x), by:flat.map(o=>o.y), ba:flat.map(o=>o.extraRot)
-      });
-      break;
+      }); break;
     }
     case 'alpha':
       effects.push({
         kind:'alpha', targets:flat, t:0, dur:P.dur||0.5,
         ease:Ease[P.ease]||Ease.linear,
         from:flat.map(o=>o.opacity), to:(P.to!==undefined?P.to:1)
-      });
-      break;
+      }); break;
     case 'spawn':
-      effects.push({kind:'spawn', t:0, dur:P.delay||0, gid:P.targetGroup, done:false});
-      break;
-    case 'random': {
-      const list = P.groups||[];
-      if(list.length) effects.push({
-        kind:'spawn', t:0, dur:0,
-        gid:list[Math.floor(Math.random()*list.length)], done:false
-      });
-      break;
-    }
-    case 'camera':
-      effects.push({kind:'camera', t:0, dur:P.dur||1, done:false});
-      break;
+      effects.push({kind:'spawn', t:0, dur:P.delay||0, gid:P.targetGroup, done:false}); break;
   }
 }
-
 function updateEffects(dt){
   for(let i=effects.length-1;i>=0;i--){
     const e=effects[i];
     e.t+=dt;
     const k = e.dur>0 ? clamp(e.t/e.dur,0,1) : 1;
     const ek = e.ease?e.ease(k):k;
-
     if(e.kind==='move'){
       for(let j=0;j<e.targets.length;j++){
         e.targets[j].ox = e.fx[j] + e.dx*ek;
@@ -891,7 +846,6 @@ function updateEffects(dt){
     if(e.dur<=0 || e.t>=e.dur) effects.splice(i,1);
   }
 }
-
 function checkTriggers(p){
   for(const o of level.objects){
     if(o.type!=='trigger' || o._act) continue;
@@ -909,7 +863,6 @@ function tick(dt){
     stepPlayer(player,dt,inp);
     if(player2) stepPlayer(player2,dt,inp);
     checkTriggers(player);
-
     if(player.y < -30) die(player);
   } else {
     deathTimer-=dt;
@@ -941,7 +894,19 @@ const THEME={bg:'#0b0e14',grid:'#1a2233',block:'#243149',blockEdge:'#3d5480',
 
 function render(){
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillStyle=THEME.bg; ctx.fillRect(0,0,W,H);
+
+  /* ---- scene background ---- */
+  const xForScene = titleOpen ? titleCamX : (state==='edit' ? editCam.x : player.x);
+  const scene = getSceneAt(xForScene);
+  if(scene){
+    const grad = ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0, scene.top);
+    grad.addColorStop(1, scene.bot);
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = THEME.bg;
+  }
+  ctx.fillRect(0,0,W,H);
 
   const editing = (state==='edit');
   if(titleOpen){
@@ -988,6 +953,120 @@ function drawBackground(editing){
   const offY=(view.y*s)%s;
   for(let y=H+offY;y>0;y-=s){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
   ctx.stroke();
+}
+
+/* ---------- deco drawing helpers ---------- */
+function drawDragon(x, y, w, h){
+  const t = performance.now()/1000;
+  const bob = Math.sin(t*1.2 + x*0.07) * h * 0.15;
+  const flap = Math.sin(t*5 + x*0.1);
+  ctx.save();
+  ctx.translate(x + w/2, y + h/2 + bob);
+  ctx.fillStyle = '#1a0a2a';
+  ctx.beginPath();
+  ctx.moveTo(-w*0.05, -h*0.02);
+  ctx.quadraticCurveTo(-w*0.3, -h*0.6*flap - h*0.1, -w*0.6, -h*0.4*flap);
+  ctx.quadraticCurveTo(-w*0.35, -h*0.15*flap, -w*0.05, -h*0.02);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(w*0.05, -h*0.02);
+  ctx.quadraticCurveTo(w*0.3, -h*0.6*flap - h*0.1, w*0.6, -h*0.4*flap);
+  ctx.quadraticCurveTo(w*0.35, -h*0.15*flap, w*0.05, -h*0.02);
+  ctx.fill();
+  ctx.fillStyle = '#0a0510';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, w*0.35, h*0.2, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(w*0.35, -h*0.05, w*0.12, h*0.1, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#ff3a3a';
+  ctx.shadowColor = '#ff3a3a';
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.arc(w*0.4, -h*0.08, w*0.025, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+function drawKraken(x, y, w, h){
+  const t = performance.now()/1000;
+  ctx.save();
+  ctx.translate(x + w/2, y + h);
+  ctx.fillStyle = '#1a0a2a';
+  ctx.beginPath();
+  ctx.ellipse(0, -h*0.08, w*0.45, h*0.12, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#ff3a3a';
+  ctx.shadowColor = '#ff3a3a';
+  ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(-w*0.15, -h*0.10, w*0.04, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(w*0.15, -h*0.10, w*0.04, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+  const tentacles = 5;
+  for(let i=0;i<tentacles;i++){
+    const tx = (i - (tentacles-1)/2) * w * 0.18;
+    const sway = Math.sin(t*1.8 + i*0.7 + x*0.05) * w * 0.25;
+    const len = h * (0.7 + 0.3*Math.abs(Math.sin(i*1.3 + x*0.1)));
+    ctx.strokeStyle = '#3a1a4a';
+    ctx.lineWidth = w * 0.09;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(tx, -h*0.12);
+    ctx.quadraticCurveTo(tx + sway*0.4, -h*0.12 - len*0.6, tx + sway, -h*0.12 - len);
+    ctx.stroke();
+    ctx.fillStyle = '#6a2a7a';
+    ctx.beginPath();
+    ctx.arc(tx + sway, -h*0.12 - len, w*0.05, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBubble(x, y, w, h){
+  const t = performance.now()/1000;
+  const bob = Math.sin(t*2 + x*0.4) * h * 0.3;
+  ctx.strokeStyle = '#7fe3ffaa';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x + w/2, y + h/2 + bob, w * 0.2, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.fillStyle = '#7fe3ff22';
+  ctx.fill();
+}
+
+function drawMoon(x, y, w, h){
+  const cx = x + w/2, cy = y + h/2, r = Math.min(w,h)*0.4;
+  ctx.fillStyle = '#e0e0ff';
+  ctx.shadowColor = '#e0e0ff';
+  ctx.shadowBlur = 40;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath(); ctx.arc(cx + w*0.18, cy - h*0.05, r*0.9, 0, Math.PI*2); ctx.fill();
+}
+
+function drawStar(x, y, w, h){
+  const t = performance.now()/1000;
+  const twinkle = 0.5 + 0.5*Math.sin(t*3 + x*0.9);
+  ctx.fillStyle = `rgba(255,255,255,${twinkle})`;
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(x + w/2, y + h/2, Math.min(w,h)*0.08, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function drawCloud(x, y, w, h){
+  ctx.fillStyle = 'rgba(80, 100, 140, 0.35)';
+  const cx = x + w/2, cy = y + h/2;
+  ctx.beginPath();
+  ctx.arc(cx - w*0.25, cy, w*0.25, 0, Math.PI*2);
+  ctx.arc(cx, cy - h*0.1, w*0.3, 0, Math.PI*2);
+  ctx.arc(cx + w*0.25, cy, w*0.25, 0, Math.PI*2);
+  ctx.fill();
 }
 
 function drawObject(o, editing){
@@ -1081,7 +1160,7 @@ function drawObject(o, editing){
       const t=performance.now()/1000;
       const pulse = 0.7 + 0.3*Math.sin(t*3);
       ctx.fillStyle='#5ce07a';
-      ctx.globalAlpha = 0.25*pulse;
+      ctx.globalAlpha = 0.25*pulse*o.opacity;
       ctx.fillRect(x-6, y-h*0.6, w+12, h*1.6);
       ctx.globalAlpha = o.opacity;
       ctx.beginPath();
@@ -1092,6 +1171,15 @@ function drawObject(o, editing){
       ctx.closePath();
       ctx.fillStyle=THEME.goal; ctx.fill();
       ctx.strokeStyle='#c8ffd4'; ctx.lineWidth=2; ctx.stroke();
+      break;
+    }
+    case 'deco': {
+      if(o.sub==='dragon') drawDragon(x, y, w, h);
+      else if(o.sub==='kraken') drawKraken(x, y, w, h);
+      else if(o.sub==='bubble') drawBubble(x, y, w, h);
+      else if(o.sub==='moon') drawMoon(x, y, w, h);
+      else if(o.sub==='star') drawStar(x, y, w, h);
+      else if(o.sub==='cloud') drawCloud(x, y, w, h);
       break;
     }
     case 'trigger': {
@@ -1127,7 +1215,6 @@ function drawPlayer(p, color){
   ctx.save();
   ctx.translate(cx,cy);
   ctx.rotate(p.rot*Math.PI/180);
-
   if(p.mode==='wave'){
     ctx.beginPath();
     ctx.moveTo(-size*0.5,-size*0.5);
@@ -1149,7 +1236,6 @@ function drawPlayer(p, color){
   ctx.fill();
   ctx.shadowBlur=0;
   ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.stroke();
-
   ctx.beginPath();
   ctx.arc(size*0.12,-size*0.12,size*0.11,0,7);
   ctx.fillStyle='#0b0e14'; ctx.fill();
@@ -1174,66 +1260,60 @@ function drawEditorOverlay(){
 
 const PALETTE=[
   {cat:'Blocks', items:[
-    {label:'Block',      make:(x,y)=>({type:'block',x,y})},
-    {label:'Slab (½)',   make:(x,y)=>({type:'block',x,y,scaleY:0.5})},
-    {label:'Slope ↗',    make:(x,y)=>({type:'slope',x,y})},
-    {label:'Slope ↘',    make:(x,y)=>({type:'slope',x,y,rotation:180})},
-    {label:'D-Block',    make:(x,y)=>({type:'block',x,y,specialFlags:['D_BLOCK']})},
-    {label:'H-Block',    make:(x,y)=>({type:'block',x,y,specialFlags:['H_BLOCK']})},
+    {label:'Block', make:(x,y)=>({type:'block',x,y})},
+    {label:'Slab (½)', make:(x,y)=>({type:'block',x,y,scaleY:0.5})},
+    {label:'Slope ↗', make:(x,y)=>({type:'slope',x,y})},
+    {label:'Slope ↘', make:(x,y)=>({type:'slope',x,y,rotation:180})},
+    {label:'D-Block', make:(x,y)=>({type:'block',x,y,specialFlags:['D_BLOCK']})},
+    {label:'H-Block', make:(x,y)=>({type:'block',x,y,specialFlags:['H_BLOCK']})},
   ]},
   {cat:'Hazards', items:[
-    {label:'Spike',      make:(x,y)=>({type:'spike',x,y})},
-    {label:'Spike ↓',    make:(x,y)=>({type:'spike',x,y,rotation:180})},
-    {label:'Saw',        make:(x,y)=>({type:'saw',x,y})},
+    {label:'Spike', make:(x,y)=>({type:'spike',x,y})},
+    {label:'Spike ↓', make:(x,y)=>({type:'spike',x,y,rotation:180})},
+    {label:'Saw', make:(x,y)=>({type:'saw',x,y})},
   ]},
   {cat:'Orbs', items:[
     {label:'Yellow', make:(x,y)=>({type:'orb',x,y,sub:'yellow'})},
-    {label:'Pink',   make:(x,y)=>({type:'orb',x,y,sub:'pink'})},
-    {label:'Red',    make:(x,y)=>({type:'orb',x,y,sub:'red'})},
-    {label:'Blue',   make:(x,y)=>({type:'orb',x,y,sub:'blue'})},
-    {label:'Green',  make:(x,y)=>({type:'orb',x,y,sub:'green'})},
-    {label:'Black',  make:(x,y)=>({type:'orb',x,y,sub:'black'})},
-    {label:'Spider', make:(x,y)=>({type:'orb',x,y,sub:'spider'})},
-    {label:'Dash',   make:(x,y)=>({type:'orb',x,y,sub:'dash'})},
+    {label:'Pink', make:(x,y)=>({type:'orb',x,y,sub:'pink'})},
+    {label:'Red', make:(x,y)=>({type:'orb',x,y,sub:'red'})},
+    {label:'Blue', make:(x,y)=>({type:'orb',x,y,sub:'blue'})},
+    {label:'Green', make:(x,y)=>({type:'orb',x,y,sub:'green'})},
+    {label:'Black', make:(x,y)=>({type:'orb',x,y,sub:'black'})},
   ]},
   {cat:'Pads', items:[
     {label:'Yellow', make:(x,y)=>({type:'pad',x,y,sub:'yellow'})},
-    {label:'Pink',   make:(x,y)=>({type:'pad',x,y,sub:'pink'})},
-    {label:'Red',    make:(x,y)=>({type:'pad',x,y,sub:'red'})},
-    {label:'Blue',   make:(x,y)=>({type:'pad',x,y,sub:'blue'})},
-    {label:'Spider', make:(x,y)=>({type:'pad',x,y,sub:'spider'})},
+    {label:'Pink', make:(x,y)=>({type:'pad',x,y,sub:'pink'})},
+    {label:'Red', make:(x,y)=>({type:'pad',x,y,sub:'red'})},
+    {label:'Blue', make:(x,y)=>({type:'pad',x,y,sub:'blue'})},
   ]},
-  {cat:'Gamemode Portals', items:[
-    {label:'Cube',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'cube',scaleY:2})},
-    {label:'Ship',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ship',scaleY:2})},
-    {label:'Ball',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ball',scaleY:2})},
-    {label:'UFO',    make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ufo',scaleY:2})},
-    {label:'Wave',   make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'wave',scaleY:2})},
-    {label:'Robot',  make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'robot',scaleY:2})},
+  {cat:'Portals', items:[
+    {label:'Cube', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'cube',scaleY:2})},
+    {label:'Ship', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ship',scaleY:2})},
+    {label:'Ball', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ball',scaleY:2})},
+    {label:'UFO', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'ufo',scaleY:2})},
+    {label:'Wave', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'wave',scaleY:2})},
     {label:'Spider', make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'spider',scaleY:2})},
-    {label:'Swing',  make:(x,y)=>({type:'portal',x,y,sub:'gamemode',param:'swing',scaleY:2})},
+    {label:'1x Speed', make:(x,y)=>({type:'portal',x,y,sub:'speed',param:1,scaleY:2})},
+    {label:'2x Speed', make:(x,y)=>({type:'portal',x,y,sub:'speed',param:2,scaleY:2})},
   ]},
-  {cat:'Other Portals', items:[
-    {label:'Speed 0.5x', make:(x,y)=>({type:'portal',x,y,sub:'speed',param:0,scaleY:2})},
-    {label:'Speed 1x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:1,scaleY:2})},
-    {label:'Speed 2x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:2,scaleY:2})},
-    {label:'Speed 3x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:3,scaleY:2})},
-    {label:'Speed 4x',   make:(x,y)=>({type:'portal',x,y,sub:'speed',param:4,scaleY:2})},
-    {label:'Grav Normal',make:(x,y)=>({type:'portal',x,y,sub:'gravity',param:'normal',scaleY:2})},
-    {label:'Grav Invert',make:(x,y)=>({type:'portal',x,y,sub:'gravity',param:'inverted',scaleY:2})},
-    {label:'Mini',       make:(x,y)=>({type:'portal',x,y,sub:'size',param:'mini',scaleY:2})},
-    {label:'Normal Size',make:(x,y)=>({type:'portal',x,y,sub:'size',param:'normal',scaleY:2})},
+  {cat:'Decoration', items:[
+    {label:'Dragon', make:(x,y)=>({type:'deco',x,y,sub:'dragon',zLayer:-1,scaleX:3,scaleY:3})},
+    {label:'Kraken', make:(x,y)=>({type:'deco',x,y,sub:'kraken',zLayer:-1,scaleY:4})},
+    {label:'Bubble', make:(x,y)=>({type:'deco',x,y,sub:'bubble',zLayer:-1})},
+    {label:'Moon', make:(x,y)=>({type:'deco',x,y,sub:'moon',zLayer:-1,scaleX:3,scaleY:3})},
+    {label:'Star', make:(x,y)=>({type:'deco',x,y,sub:'star',zLayer:-1})},
+    {label:'Cloud', make:(x,y)=>({type:'deco',x,y,sub:'cloud',zLayer:-1,scaleX:3,scaleY:2})},
   ]},
   {cat:'Triggers', items:[
-    {label:'Move',   make:(x,y)=>({type:'trigger',x,y,sub:'move',
+    {label:'Move', make:(x,y)=>({type:'trigger',x,y,sub:'move',
         groupIds:[7],params:{dx:0,dy:-3,dur:1.2,ease:'easeInOut'}})},
     {label:'Rotate', make:(x,y)=>({type:'trigger',x,y,sub:'rotate',
         groupIds:[7],params:{deg:90,dur:1,ease:'easeInOut'}})},
-    {label:'Alpha',  make:(x,y)=>({type:'trigger',x,y,sub:'alpha',
+    {label:'Alpha', make:(x,y)=>({type:'trigger',x,y,sub:'alpha',
         groupIds:[7],params:{to:0,dur:0.5}})},
   ]},
   {cat:'Tools', items:[
-    {label:'Goal',   make:(x,y)=>({type:'goal',x,y})},
+    {label:'Goal', make:(x,y)=>({type:'goal',x,y})},
     {label:'✖ Eraser', erase:true},
   ]}
 ];
@@ -1257,12 +1337,10 @@ buildPalette();
 function screenToWorld(mx,my){
   return { x: view.x + mx/view.s, y: view.y + (H-my)/view.s };
 }
-
 function placeAt(mx,my){
   if(!selectedTool) return;
   const w=screenToWorld(mx,my);
   const gx=Math.floor(w.x), gy=Math.floor(w.y);
-
   if(selectedTool.erase){
     for(let i=level.objects.length-1;i>=0;i--){
       const o=level.objects[i], b=aabb(o);
@@ -1281,16 +1359,13 @@ function placeAt(mx,my){
    13. MAIN LOOP
    ========================================================================== */
 let last=performance.now(), acc=0;
-
 function frame(now){
   requestAnimationFrame(frame);
   let dt=(now-last)/1000; last=now;
   if(dt>0.25) dt=0.25;
   acc+=dt;
-
   if(titleOpen){ acc=0; titleCamX+=dt*4.5; render(); return; }
   if(state==='complete'){ render(); updateHUD(); return; }
-
   let guard=0;
   while(acc>=TICK && guard++<600){
     Input.beginTick();
@@ -1308,9 +1383,12 @@ const hud=document.getElementById('hud');
 function updateHUD(){
   const spd = SPEEDS[player.speedIdx];
   const spdName = ['0.5×','1×','2×','3×','4×'][player.speedIdx];
-  const lvlName = MAIN_LEVELS[currentLevelIdx] ? MAIN_LEVELS[currentLevelIdx].name : 'Custom';
+  const lvlName = currentLevelIdx >= 0 && MAIN_LEVELS[currentLevelIdx]
+    ? MAIN_LEVELS[currentLevelIdx].name : 'Custom';
+  const scene = getSceneAt(player.x);
+  const sceneTag = scene && scene.name ? ` · ${scene.name.toUpperCase()}` : '';
   hud.innerHTML =
-    `<b>PULSE</b> &nbsp;·&nbsp; <b>${lvlName.toUpperCase()}</b> &nbsp;·&nbsp; ${state==='play'?'PLAY':'EDIT'}<br>`+
+    `<b>PULSE</b> &nbsp;·&nbsp; <b>${lvlName.toUpperCase()}</b>${sceneTag}<br>`+
     `Mode <b>${player.mode.toUpperCase()}</b> &nbsp; Speed <b>${spdName}</b> (${spd.toFixed(1)} blk/s)<br>`+
     `Gravity <b>${player.gravSign>0?'NORMAL':'INVERTED'}</b> &nbsp; Attempts <b>${attempts}</b><br>`+
     `<span style="color:#8fa4c8">Space/Click = action · R = restart · E = editor</span>`;
@@ -1321,30 +1399,19 @@ function updateHUD(){
    ========================================================================== */
 window.addEventListener('keydown',e=>{
   if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')) return;
-
-  if(state==='complete'){
-    e.preventDefault();
-    advanceAfterComplete();
-    return;
-  }
-
+  if(state==='complete'){ e.preventDefault(); advanceAfterComplete(); return; }
   if(titleOpen){
-    if(e.code==='Space' || e.code==='Enter'){
-      e.preventDefault(); startLevel(0);
-    } else if(e.code==='KeyE'){ closeTitle(); setMode('edit'); }
+    if(e.code==='Space' || e.code==='Enter'){ e.preventDefault(); startLevel(0); }
+    else if(e.code==='KeyE'){ closeTitle(); setMode('edit'); }
     return;
   }
-
-  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){
-    e.preventDefault(); Input.down();
-  }
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){ e.preventDefault(); Input.down(); }
   if(e.code==='KeyR'){ resetRun(); attempts=0; }
   if(e.code==='KeyE'){ toggleEditor(); }
 });
 window.addEventListener('keyup',e=>{
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW') Input.up();
 });
-
 canvas.addEventListener('mousedown',e=>{
   if(titleOpen || state==='complete') return;
   if(state==='play'){ Input.down(); return; }
@@ -1389,11 +1456,10 @@ canvas.addEventListener('wheel',e=>{
 },{passive:false});
 
 /* ==========================================================================
-   16. MODE / TOOLBAR
+   16. TOOLBAR
    ========================================================================== */
 const btnPlay=document.getElementById('btnPlay');
 const btnEdit=document.getElementById('btnEdit');
-
 function setMode(m){
   state=m;
   document.getElementById('palette').style.display = m==='edit'?'block':'none';
@@ -1411,7 +1477,6 @@ btnPlay.onclick=()=>setMode('play');
 btnEdit.onclick=()=>setMode('edit');
 document.getElementById('btnRestart').onclick=()=>{ resetRun(); attempts=0; };
 document.getElementById('btnMenu').onclick=()=>{ showTitleScreen(); };
-
 document.getElementById('btnExport').onclick=()=>{
   const blob=new Blob([JSON.stringify(serializeLevel(),null,2)],{type:'application/json'});
   const a=document.createElement('a');
@@ -1435,9 +1500,7 @@ document.getElementById('btnImport').onclick=()=>{
   };
   inp.click();
 };
-
 document.getElementById('btnPublish').onclick=()=>{
-  /* Offline share link — replace with server endpoint when available */
   const payload = b64urlEncode(JSON.stringify(serializeLevel()));
   const link = location.origin + location.pathname + '#lvl=' + payload;
   navigator.clipboard.writeText(link).then(
@@ -1445,7 +1508,6 @@ document.getElementById('btnPublish').onclick=()=>{
     ()=>toast('Link: '+link.slice(0,80)+'…')
   );
 };
-
 function toggleEditor(){ setMode(state==='edit'?'play':'edit'); }
 
 /* ==========================================================================
@@ -1461,7 +1523,6 @@ function showTitleScreen(){
   document.getElementById('completeOverlay').classList.remove('show');
   buildLevelSelect();
 }
-
 function closeTitle(){
   if(!titleOpen) return;
   titleOpen = false;
@@ -1471,14 +1532,12 @@ function closeTitle(){
   camX = player.x - 5; camY = player.y - 4.5;
   acc = 0;
 }
-
 function startLevel(idx){
   loadMainLevel(idx);
   closeTitle();
   setMode('play');
   state = 'play';
 }
-
 function buildLevelSelect(){
   const el = document.getElementById('levelSelect');
   el.innerHTML = '';
@@ -1501,7 +1560,7 @@ document.getElementById('tsEdit').onclick = () => {
 };
 
 /* ==========================================================================
-   18. SHARE-LINK HELPERS
+   18. SHARE HELPERS
    ========================================================================== */
 function b64urlEncode(str){
   const bytes = new TextEncoder().encode(str);
@@ -1516,11 +1575,14 @@ function b64urlDecode(s){
   for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
-
 function serializeLevel(){
   return {
     v:1,
-    meta:{ name: level.meta.name || 'Untitled', finishX: level.meta.finishX || 0 },
+    meta:{
+      name: level.meta.name || 'Untitled',
+      finishX: level.meta.finishX || 0,
+      scenes: level.meta.scenes || null
+    },
     objects: level.objects.map(o=>({
       id:o.id, type:o.type, x:o.x, y:o.y,
       rotation:o.rotation, scaleX:o.scaleX, scaleY:o.scaleY, zLayer:o.zLayer,
@@ -1529,7 +1591,6 @@ function serializeLevel(){
     }))
   };
 }
-
 function deserializeLevel(d){
   if(!d || !Array.isArray(d.objects)) throw new Error('Not a level file');
   const objs = d.objects.map(o=>{
@@ -1537,7 +1598,7 @@ function deserializeLevel(d){
       rotation: o.rotation || 0,
       scaleX: o.scaleX !== undefined ? o.scaleX : 1,
       scaleY: o.scaleY !== undefined ? o.scaleY : 1,
-      zLayer: o.zLayer || 1,
+      zLayer: o.zLayer !== undefined ? o.zLayer : 1,
       groupIds: o.groupIds || [],
       specialFlags: o.specialFlags || [],
       sub: o.sub || null,
@@ -1554,7 +1615,6 @@ function deserializeLevel(d){
   currentLevelIdx = -1;
   completed = false;
 }
-
 function handleHash(){
   const h = location.hash.slice(1);
   if(!h) return false;
@@ -1588,7 +1648,6 @@ loadMainLevel(0);
 camX = player.x-5; camY = player.y-4.5;
 document.body.classList.add('title-mode');
 buildLevelSelect();
-
 if(!handleHash()){
   showTitleScreen();
   requestAnimationFrame(frame);
